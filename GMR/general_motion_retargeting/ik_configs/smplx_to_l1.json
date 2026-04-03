@@ -4,7 +4,7 @@
     "ground_height": 0.0,
     "human_height_assumption": 1.8,
     "use_ik_match_table1": true,
-    "use_ik_match_table2": true,
+    "use_ik_match_table2": false,
     "human_scale_table": {
         "pelvis": 0.92,
         "spine3": 0.9,
@@ -24,8 +24,8 @@
     "ik_match_table1": {
         "torso_base_link": [
             "pelvis",
-            80,
-            20,
+            120,
+            8,
             [
                 0.0,
                 0.0,
@@ -41,7 +41,7 @@
         "waist_roll_link": [
             "spine3",
             0,
-            35,
+            20,
             [
                 0.0,
                 0.0,
@@ -56,8 +56,8 @@
         ],
         "hip_roll_l_j2_link": [
             "left_hip",
-            20,
-            12,
+            30,
+            0,
             [
                 0.0,
                 0.0,
@@ -72,8 +72,8 @@
         ],
         "knee_pitch_l_j4_link": [
             "left_knee",
-            25,
-            10,
+            35,
+            0,
             [
                 0.0,
                 0.0,
@@ -88,8 +88,8 @@
         ],
         "ankle_roll_l_j6_link": [
             "left_foot",
-            100,
-            50,
+            120,
+            6,
             [
                 0.0,
                 0.0,
@@ -104,8 +104,8 @@
         ],
         "hip_roll_r_j2_link": [
             "right_hip",
-            20,
-            12,
+            30,
+            0,
             [
                 0.0,
                 0.0,
@@ -120,8 +120,8 @@
         ],
         "knee_pitch_r_j4_link": [
             "right_knee",
-            25,
-            10,
+            35,
+            0,
             [
                 0.0,
                 0.0,
@@ -136,8 +136,8 @@
         ],
         "ankle_roll_r_j6_link": [
             "right_foot",
-            100,
-            50,
+            120,
+            6,
             [
                 0.0,
                 0.0,
@@ -152,8 +152,8 @@
         ],
         "shoulder_roll_l_j2_link": [
             "left_shoulder",
-            5,
-            8,
+            25,
+            0,
             [
                 0.0,
                 0.0,
@@ -168,8 +168,8 @@
         ],
         "elbow_pitch_l_j3_link": [
             "left_elbow",
-            5,
-            8,
+            25,
+            0,
             [
                 0.0,
                 0.0,
@@ -184,8 +184,8 @@
         ],
         "wrist_roll_l_j7_link": [
             "left_wrist",
-            5,
-            8,
+            30,
+            0,
             [
                 0.0,
                 0.0,
@@ -200,8 +200,8 @@
         ],
         "shoulder_roll_r_j2_link": [
             "right_shoulder",
-            5,
-            8,
+            25,
+            0,
             [
                 0.0,
                 0.0,
@@ -216,8 +216,8 @@
         ],
         "elbow_pitch_r_j3_link": [
             "right_elbow",
-            5,
-            8,
+            25,
+            0,
             [
                 0.0,
                 0.0,
@@ -232,8 +232,8 @@
         ],
         "wrist_roll_r_j7_link": [
             "right_wrist",
-            5,
-            8,
+            30,
+            0,
             [
                 0.0,
                 0.0,
