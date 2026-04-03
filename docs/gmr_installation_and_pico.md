@@ -41,12 +41,26 @@ conda activate gmr
 ### 3.2 安装 GMR
 
 ```bash
-pip install -e .
+cd ~/beyondmimic_ws/GMR
+conda activate gmr
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .
 ```
 
 说明：
 
-- `pip install -e .` 表示以 editable 模式安装当前 GMR 仓库
+- 安装目录必须是 `~/beyondmimic_ws/GMR`，不能在 `~/beyondmimic_ws` 顶层工作区直接执行
+- `python -m pip install -e .` 表示以 editable 模式安装当前 GMR 仓库
+- 如果在工作区顶层直接执行 `pip install -e .`，通常会出现：
+
+```text
+does not appear to be a Python project: neither 'setup.py' nor 'pyproject.toml' found
+```
+
+原因是：
+
+- `beyondmimic_ws` 顶层是工作区，不是单独的 Python 包
+- `GMR/` 子目录才是当前要安装的 Python 项目
 
 ### 3.3 SMPLX 文件格式注意事项
 
@@ -79,6 +93,33 @@ conda install -c conda-forge libstdcxx-ng -y
 需要从 [SMPL-X](https://smpl-x.is.tue.mpg.de/) 下载 SMPL-X body models，并放到：
 
 - `assets/body_models`
+
+当前流程需要的**具体文件**如下：
+
+```text
+assets/body_models/smplx/
+├── SMPLX_NEUTRAL.pkl
+├── SMPLX_FEMALE.pkl
+└── SMPLX_MALE.pkl
+```
+
+也就是说，GMR 当前需要的是 **SMPL-X body model 的 `.pkl` 文件本体**。
+
+优先确认下载到的是：
+
+- `SMPLX_NEUTRAL.pkl`
+- `SMPLX_FEMALE.pkl`
+- `SMPLX_MALE.pkl`
+
+不需要下载的内容包括：
+
+- Maya 版本资源
+- Unity 版本资源
+- Blender add-on
+- Unreal Plugin
+- `.fbx` 资源
+
+如果下载包中原始文件已经是以上名字，直接放到对应目录即可。
 
 目录结构应如下：
 
@@ -212,7 +253,11 @@ python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 ```bash
 conda create -n gmr python=3.10 -y
 conda activate gmr
-pip install -e .
+
+cd ~/beyondmimic_ws/GMR
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .
+
 conda install -c conda-forge libstdcxx-ng -y
 ```
 
@@ -248,6 +293,17 @@ python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 - 能成功生成 `example.pkl`
 - 能成功生成 `csv/example.csv`
 - 重定向回放中机器人姿态整体合理
+
+如果在安装阶段遇到：
+
+```text
+does not appear to be a Python project
+```
+
+优先检查：
+
+- 当前目录是否为 `~/beyondmimic_ws/GMR`
+- 是否误在 `~/beyondmimic_ws` 顶层执行了 `pip install -e .`
 
 ## 9. PICO Streaming to Robot（以后备用）
 
