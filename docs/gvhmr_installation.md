@@ -1,8 +1,8 @@
-# GVHMR 安装说明（中文版）
+# GVHMR 安装说明
 
 ## 1. 文档用途
 
-这份文档根据你提供的 GVHMR 安装流程整理成中文版本，方便在当前 `beyondmimic_ws` 工程里单独参考。
+这份文档根据提供的 GVHMR 安装流程整理，便于在当前 `beyondmimic_ws` 工程里单独参考。
 
 在这条 L1 模仿学习链路里，GVHMR 的任务是：
 
@@ -40,7 +40,7 @@ python -m pip install -e .
 
 补充说明：
 
-- 如果你想在别的 repo 中以 editable 方式使用 `gvhmr`
+- 如果需要在别的 repo 中以 editable 方式使用 `gvhmr`
 - 可以尝试在 `settings.json` 中增加：
 
 ```json
@@ -54,7 +54,7 @@ python -m pip install -e .
 说明：
 
 - 这是可选项
-- 如果你想要更快的推理速度，官方这里注明了**不推荐**启用 DPVO
+- 如果需要更快的推理速度，官方这里注明了**不推荐**启用 DPVO
 
 ```bash
 cd third-party/DPVO
@@ -69,8 +69,8 @@ pip install -e .
 
 适用场景：
 
-- 只有在你明确需要 DPVO 相关功能时再装
-- 如果你只是为了打通 `视频 -> hmr4d_results.pt -> GMR -> L1` 这条链路，可以先不装
+- 只有在明确需要 DPVO 相关功能时再装
+- 如果只是为了打通 `视频 -> hmr4d_results.pt -> GMR -> L1` 这条链路，可以先不装
 
 ## 3. 输入输出目录
 
@@ -96,7 +96,7 @@ mkdir -p inputs/checkpoints
 
 ### 4.1 SMPL / SMPLX 权重
 
-你需要自行注册并下载：
+需要自行注册并下载：
 
 - [SMPL](https://smpl.is.tue.mpg.de/)
 - [SMPLX](https://smpl-x.is.tue.mpg.de/)
@@ -120,7 +120,7 @@ inputs/checkpoints/
 
 ### 4.2 其他预训练模型
 
-你还需要从 Google Drive 下载其他预训练模型。
+还需要从 Google Drive 下载其他预训练模型。
 
 下载地址：
 
@@ -128,7 +128,7 @@ inputs/checkpoints/
 
 说明：
 
-- 下载即代表你同意对应许可证条款
+- 下载即代表同意对应许可证条款
 
 下载后应放成下面的结构：
 
@@ -153,9 +153,9 @@ inputs/checkpoints/
 注意：
 
 - 原始数据集由于许可证限制，官方不直接分发
-- 你需要从原始数据集官网自行下载原始数据、标注、视频等内容
+- 需要从原始数据集官网自行下载原始数据、标注、视频等内容
 - 这里提供的是预处理后的支持数据
-- 下载这些预处理数据即表示你同意原始数据集的使用条款，并且仅用于研究用途
+- 下载这些预处理数据即表示同意原始数据集的使用条款，并且仅用于研究用途
 
 下载地址：
 
@@ -189,7 +189,7 @@ inputs/
 
 ## 6. 最小可用验证
 
-如果你的目标只是打通当前 `beyondmimic_ws` 的 L1 流程，那么完成安装后，最重要的是验证 demo 能否正常运行。
+如果目标只是打通当前 `beyondmimic_ws` 的 L1 流程，那么完成安装后，最重要的是验证 demo 能否正常运行。
 
 运行：
 
@@ -198,7 +198,7 @@ cd /path/to/GVHMR
 python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
 ```
 
-如果你要处理自己的视频：
+如果需要处理自定义视频：
 
 ```bash
 python tools/demo/demo.py --video=/path/to/your_video.mp4 -s
@@ -210,7 +210,7 @@ python tools/demo/demo.py --video=/path/to/your_video.mp4 -s
 - 没有关键依赖报错
 - 成功生成 `hmr4d_results.pt`
 
-通常你后面会得到类似这样的文件：
+通常后续会得到类似这样的文件：
 
 ```text
 GVHMR/outputs/demo/tennis/hmr4d_results.pt
@@ -235,11 +235,11 @@ python scripts/gvhmr_to_robot.py \
 
 - GVHMR 的输出格式正确
 - GMR 能成功读取这份人体动作结果
-- 你的 L1 流程第一段已经打通
+- L1 流程第一段已经打通
 
-## 8. 当前工程里你真正需要关心的点
+## 8. 当前工程里真正需要关心的点
 
-如果你只是为了本工程使用 GVHMR，不一定要立刻把它所有训练和评估数据都研究透。
+如果只是为了本工程使用 GVHMR，不一定要立刻把它所有训练和评估数据都研究透。
 
 当前最关键的是：
 
@@ -304,13 +304,11 @@ python scripts/gvhmr_to_robot.py \
 
 ## 10. 总结
 
-这份中文版安装文档的核心目标不是替代官方仓库，而是帮你在当前 `beyondmimic_ws` 项目里快速抓住重点：
+这份安装文档的核心目标不是替代官方仓库，而是在当前 `beyondmimic_ws` 项目里快速抓住重点：
 
 - 怎么装 GVHMR
 - 权重和数据放哪里
 - demo 怎么跑
 - 怎样验证它已经能接到 L1 迁移流程中
 
-如果你愿意，下一步我可以继续帮你做一件很实用的事：
-
-- 再单独写一份 `GVHMR -> GMR` 的中文数据衔接文档，专门解释 `hmr4d_results.pt` 到 `example.pkl` 之间每一步在做什么。
+后续如果需要，可以继续补充一份 `GVHMR -> GMR` 的数据衔接文档，专门解释 `hmr4d_results.pt` 到 `example.pkl` 之间每一步在做什么。

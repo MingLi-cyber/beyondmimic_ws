@@ -6,7 +6,7 @@
 
 `GVHMR -> GMR(L1) -> CSV -> NPZ -> 动作回放 -> 策略训练 -> 策略仿真播放`
 
-本文默认你当前使用的工作区已经重命名为：
+本文默认当前使用的工作区已经重命名为：
 
 `/Users/hanah/Desktop/Code/beyondmimic_ws`
 
@@ -105,7 +105,7 @@
 
 ### 4.2 L1 资产已复制进仓库
 
-L1 机器人资产已经从你的 Isaac Lab L1 工程复制到了当前仓库，当前仓库已经具备自包含的 L1 资产。
+L1 机器人资产已经从 Isaac Lab L1 工程复制到当前仓库，当前仓库已经具备自包含的 L1 资产。
 
 复制到以下两套位置：
 
@@ -128,7 +128,7 @@ L1 机器人资产已经从你的 Isaac Lab L1 工程复制到了当前仓库，
 说明：
 
 - 资产目录中仍可能包含手部网格文件，但本次接入目标使用的是 `dex_l1.urdf` / `serial_dex_l1.xml` 这一套主模型
-- 当前训练和回放使用的是全身主模型配置，不依赖你手工再去拷贝外部机器人文件
+- 当前训练和回放使用的是全身主模型配置，不依赖手工再次拷贝外部机器人文件
 
 ### 4.3 GMR 已新增 `l1` 机器人支持
 
@@ -248,7 +248,7 @@ BeyondMimic / Isaac Lab 侧已经新增：
 - `Tracking-Flat-L1-Wo-State-Estimation-v0`
 - `Tracking-Flat-L1-Low-Freq-v0`
 
-这意味着你现在可以像 G1 一样直接指定任务名来训练 L1，而不需要手改环境代码。
+这意味着当前已经可以像 G1 一样直接指定任务名来训练 L1，而不需要手改环境代码。
 
 当前 L1 跟踪时使用的 anchor body 为：
 
@@ -318,11 +318,11 @@ BeyondMimic / Isaac Lab 侧已经新增：
 
 ## 6. 一条完整流程到底在做什么
 
-这一节非常重要。建议你把这条链路记熟。
+这一节非常重要，建议熟悉这条链路。
 
 ### 第 1 步：从视频提取人体动作
 
-你提供一个视频，GVHMR 负责做人运动恢复。
+输入一段视频后，GVHMR 负责生成人体运动恢复结果。
 
 输入：
 
@@ -332,7 +332,7 @@ BeyondMimic / Isaac Lab 侧已经新增：
 
 - 人体动作结果 `hmr4d_results.pt`
 
-这个阶段你得到的还不是机器人动作，只是人体动作。
+这个阶段得到的还不是机器人动作，而是人体动作。
 
 ### 第 2 步：把人体动作重定向给 L1
 
@@ -438,7 +438,7 @@ GMR 会读取人体动作，然后结合：
 - GMR 环境
 - Isaac Lab / whole_body_tracking 环境
 
-建议你把它们视为三段独立环境，不要混在一个 Python 环境里。
+建议将它们视为三段独立环境，不要混在一个 Python 环境里。
 
 ### 7.1 GVHMR 环境
 
@@ -463,7 +463,7 @@ python -m pip install -e .
 - 如果后面还需要 DPVO，再去看单独文档里的可选安装部分
 - 安装完成后，至少要保证 demo 能跑通并成功生成 `hmr4d_results.pt`
 
-单独的中文安装说明见：
+单独的安装说明见：
 
 - [docs/gvhmr_installation.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation.md)
 
@@ -475,13 +475,13 @@ python -m pip install -e .
 - retarget 所需库
 - 确保 `scripts/gvhmr_to_robot.py` 可以运行
 
-单独的中文安装说明和 PICO 备用方案见：
+单独的安装说明和 PICO 备用方案见：
 
 - [docs/gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
 
 ### 7.3 Isaac Lab / whole_body_tracking 环境
 
-你需要准备：
+需要准备：
 
 - Isaac Sim 4.5.0
 - Isaac Lab 2.1.0
@@ -512,7 +512,7 @@ cd /Users/hanah/Desktop/Code/beyondmimic_ws
 python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
 ```
 
-你需要得到类似：
+需要得到类似：
 
 - `hmr4d_results.pt`
 
@@ -546,7 +546,7 @@ python scripts/gvhmr_to_robot.py \
 - 用 `smplx_to_l1.json` 做 L1 重定向
 - 保存 `example.pkl`
 
-你应该重点观察自动弹出的重定向回放：
+应重点观察自动弹出的重定向回放：
 
 - 如果机器人整体姿态和人体动作大致一致，说明 retarget 基本正常
 - 如果出现明显朝向错误、上下颠倒、手脚反向，需要先修动作，不建议直接训练
@@ -601,7 +601,7 @@ python scripts/csv_to_npz.py \
 /tmp/example.npz
 ```
 
-建议你把它复制到固定位置，便于训练和播放时直接复用：
+建议复制到固定位置，便于训练和播放时直接复用：
 
 ```bash
 mkdir -p /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking/motions
@@ -674,7 +674,7 @@ python scripts/rsl_rl/train.py \
   --run_name example_v1
 ```
 
-训练过程中你会得到：
+训练过程中会得到：
 
 - 日志目录：`logs/rsl_rl/l1_flat/`
 - 每次运行的时间戳子目录
@@ -698,7 +698,7 @@ python scripts/rsl_rl/train.py \
 - `--run_name`
   - 当前训练任务名
 
-### 训练完成后你应该看什么
+### 训练完成后应重点观察什么
 
 重点看：
 
@@ -734,7 +734,7 @@ python scripts/rsl_rl/play.py \
 - `--checkpoint 5000` 对应 `model_5000.pt`
 - `--motion_file` 建议显式传入，这样最稳定
 
-如果你是从 WandB run 加载模型，也可以使用 `--wandb_path`。
+如果是从 WandB run 加载模型，也可以使用 `--wandb_path`。
 
 ## 9. 每一步产物分别长什么样
 
@@ -794,7 +794,7 @@ python scripts/rsl_rl/play.py \
 - 基于 reference motion 训练 L1 的 tracking policy
 - 加载 checkpoint 观察策略是否学会跟踪动作
 
-如果你的目标是“先在仿真里学会动作，再逐步尝试下游 sim2real”，那么当前这套接入已经是一个可工作的起点。
+如果目标是“先在仿真里学会动作，再逐步尝试下游 sim2real”，那么当前这套接入已经是一个可工作的起点。
 
 ## 11. 当前版本的边界与注意事项
 
@@ -829,7 +829,7 @@ python scripts/rsl_rl/play.py \
 
 - 在 `csv_to_npz.py` 中使用 `--roll_offset`
 - 在 `csv_to_npz.py` 中使用 `--pitch_offset`
-- 检查 GMR 的根节点和 IK 映射是否与你当前 L1 模型一致
+- 检查 GMR 的根节点和 IK 映射是否与当前 L1 模型一致
 
 ### 12.3 训练时提示找不到动作文件
 
@@ -854,7 +854,7 @@ python scripts/rsl_rl/play.py \
 
 ## 13. 推荐的最小跑通命令清单
 
-如果你只想先验证整条链路，最少需要执行下面这些命令。
+如果只想先验证整条链路，最少需要执行下面这些命令。
 
 ### 13.1 GVHMR
 
@@ -913,9 +913,9 @@ python scripts/rsl_rl/play.py \
   --motion_file /tmp/example.npz
 ```
 
-## 14. 你接下来最建议怎么用这套工程
+## 14. 接下来最推荐的使用方式
 
-推荐你按下面顺序推进：
+推荐按下面顺序推进：
 
 1. 先挑一个短视频动作
 2. 跑通 `GVHMR -> GMR -> CSV -> NPZ`
@@ -937,9 +937,9 @@ python scripts/rsl_rl/play.py \
 
 也就是说，当前 `beyondmimic_ws` 已经具备了 L1 的基础模仿学习训练能力。
 
-如果你后续愿意，我们下一步最适合做的是：
+如果后续需要继续推进，下一步最适合做的是：
 
 - 先一起挑一个具体动作样例
-- 我带你逐步执行每个命令
+- 逐步执行每个命令
 - 每一步都检查输入输出和产物是否正确
 - 直到第一条 L1 动作训练成功

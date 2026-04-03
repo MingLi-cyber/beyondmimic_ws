@@ -1,8 +1,8 @@
-# GMR 安装说明与 PICO 备用方案（中文版）
+# GMR 安装说明与 PICO 备用方案
 
 ## 1. 文档用途
 
-这份文档根据你提供的 GMR 安装流程整理成中文版本，并额外把 PICO Streaming to Robot 的方法单独保留下来，方便以后备用。
+这份文档根据提供的 GMR 安装流程整理，并额外把 PICO Streaming to Robot 的方法单独保留下来，方便以后备用。
 
 在当前 `beyondmimic_ws` 工程链路里，GMR 的核心任务是：
 
@@ -22,7 +22,7 @@
 
 - 代码已在 Ubuntu 22.04 / 20.04 上测试
 
-建议你优先在 Ubuntu 环境中安装和使用 GMR。
+建议优先在 Ubuntu 环境中安装和使用 GMR。
 
 ## 3. 环境安装
 
@@ -50,7 +50,7 @@ pip install -e .
 
 ### 3.3 SMPLX 文件格式注意事项
 
-在你安装好 `smplx` 之后，如果你使用的是 **SMPL-X 的 `pkl` 文件**，需要手动修改：
+在安装好 `smplx` 之后，如果使用的是 **SMPL-X 的 `pkl` 文件**，需要手动修改：
 
 - `smplx/body_models.py`
 
@@ -62,11 +62,11 @@ pip install -e .
 
 - `ext = "pkl"`
 
-这个改动的目的，是让 `smplx` 正确读取你的本地 SMPL-X body model 文件格式。
+这个改动的目的，是让 `smplx` 正确读取本地 SMPL-X body model 文件格式。
 
 ### 3.4 解决可能的渲染问题
 
-如果你遇到一些渲染相关问题，可以执行：
+如果遇到一些渲染相关问题，可以执行：
 
 ```bash
 conda install -c conda-forge libstdcxx-ng -y
@@ -76,7 +76,7 @@ conda install -c conda-forge libstdcxx-ng -y
 
 ## 4.1 SMPLX body model
 
-你需要从 [SMPL-X](https://smpl-x.is.tue.mpg.de/) 下载 SMPL-X body models，并放到：
+需要从 [SMPL-X](https://smpl-x.is.tue.mpg.de/) 下载 SMPL-X body models，并放到：
 
 - `assets/body_models`
 
@@ -93,11 +93,11 @@ assets/body_models/smplx/
 
 ## 4.2 AMASS 动作数据
 
-你需要从 [AMASS](https://amass.is.tue.mpg.de/) 下载原始 **SMPL-X** 数据。
+需要从 [AMASS](https://amass.is.tue.mpg.de/) 下载原始 **SMPL-X** 数据。
 
 说明：
 
-- 可以下载到任意你喜欢的目录
+- 可以下载到任意目录
 - 注意不要下载 `SMPL+H` 数据
 
 也就是说，GMR 这里需要的是：
@@ -106,7 +106,7 @@ assets/body_models/smplx/
 
 ## 4.3 OMOMO 动作数据
 
-你可以从 OMOMO 官方提供的 Google Drive 下载原始 OMOMO 数据：
+可以从 OMOMO 官方提供的 Google Drive 下载原始 OMOMO 数据：
 
 - [OMOMO 数据下载地址](https://drive.google.com/file/d/1tZVqLB7II0whI-Qjz-z-AU3ponSEyAmm/view?usp=sharing)
 
@@ -122,7 +122,7 @@ assets/body_models/smplx/
 
 ## 4.4 LAFAN1 动作数据
 
-你可以从 LAFAN1 官方仓库下载原始 BVH 文件：
+可以从 LAFAN1 官方仓库下载原始 BVH 文件：
 
 - [LAFAN1 官方仓库](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)
 - [lafan1.zip](https://github.com/ubisoft/ubisoft-laforge-animation-dataset/blob/master/lafan1/lafan1.zip)
@@ -133,7 +133,7 @@ assets/body_models/smplx/
 
 ## 5. 人体动作与机器人动作的数据形式
 
-为了更好理解 GMR，你可以先记住两个核心概念。
+为了更好理解 GMR，可以先记住两个核心概念。
 
 ### 5.1 Human motion data
 
@@ -163,7 +163,7 @@ assets/body_models/smplx/
 
 这个理解非常重要，因为后面 GMR 输出的 `pkl` / `csv` 本质上就是在表达这些内容。
 
-## 6. 当前工程里你最需要的 GMR 能力
+## 6. 当前工程里最需要的 GMR 能力
 
 对于当前 `beyondmimic_ws` 的 L1 迁移来说，GMR 最关键的是以下几点：
 
@@ -198,7 +198,7 @@ python scripts/gvhmr_to_robot.py \
 python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 ```
 
-这两步完成后，你会得到：
+这两步完成后，会得到：
 
 - `example.pkl`
 - `motions/L1/csv/example.csv`
@@ -257,13 +257,13 @@ python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 
 - `[NEW] PICO Streaming to Robot (TWIST2)`
 
-你可以把它理解成：
+可以把它理解成：
 
 - 使用 PICO 设备做流式输入
 - 在 PC 侧接收数据
 - 再把动作重定向到机器人
 
-如果以后你要做：
+如果以后需要做：
 
 - 遥操作
 - 在线动作流输入
@@ -277,13 +277,13 @@ python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 
 官方说明：
 
-1. 在你的 PICO 设备上安装 PICO SDK  
+1. 在 PICO 设备上安装 PICO SDK  
    参考这里：
    - [PICO SDK Release](https://github.com/XR-Robotics/XRoboToolkit-Unity-Client/releases/)
 
 ### 10.2 在 PC 上安装 XRoboToolkit PC Service
 
-在你自己的 PC 上：
+在本地 PC 上：
 
 - 下载 Ubuntu 22.04 的 deb 安装包：
   - [XRoboToolkit PC Service deb](https://github.com/XR-Robotics/XRoboToolkit-PC-Service/releases/download/v1.0.0/XRoboToolkit_PC_Service_1.0.0_ubuntu_22.04_amd64.deb)
@@ -296,13 +296,13 @@ python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 sudo dpkg -i XRoboToolkit_PC_Service_1.0.0_ubuntu_22.04_amd64.deb
 ```
 
-安装完成后，你应该能在应用列表中看到：
+安装完成后，应能在应用列表中看到：
 
 - `xrobotoolkit-pc-service`
 
 注意：
 
-- 在你开始 teleoperation 之前，记得先启动这个应用
+- 在开始 teleoperation 之前，记得先启动这个应用
 
 ### 10.3 构建 PICO PC Service SDK 和 Python SDK
 
@@ -334,11 +334,11 @@ python setup.py install
 
 做完这一步后，按照原文意思就是：
 
-- 你应该已经完成了 PICO streaming 相关 SDK 的准备
+- 此时 PICO streaming 相关 SDK 应已准备完成
 
 ## 11. PICO 方案如何尝试
 
-你可以参考 TWIST2 提供的脚本：
+可以参考 TWIST2 提供的脚本：
 
 - [TWIST2 teleop.sh](https://github.com/amazon-far/TWIST2/blob/master/teleop.sh)
 
@@ -348,20 +348,20 @@ python setup.py install
 bash teleop.sh
 ```
 
-按原文描述，正常情况下你应该能够：
+按原文描述，正常情况下应能够：
 
 - 在 MuJoCo 窗口中看到重定向后的机器人动作
 
 ## 12. 这部分为什么要保留
 
-虽然当前 L1 迁移主链路并不依赖 PICO，但把这部分方法保留下来很有价值，因为以后你可能会需要：
+虽然当前 L1 迁移主链路并不依赖 PICO，但把这部分方法保留下来很有价值，因为以后可能会需要：
 
 - 在线 teleop
 - XR 输入设备驱动
 - 实时动作流输入到 GMR
 - 对接 TWIST2 一类的人机交互方案
 
-所以这部分我建议你把它理解为：
+所以这部分建议理解为：
 
 - 当前不用
 - 但后面很可能会派上用场
@@ -373,7 +373,7 @@ bash teleop.sh
 - 前半部分：当前 `beyondmimic_ws` 必需的 GMR 安装与数据准备
 - 后半部分：PICO/TWIST2 的备用方案
 
-如果你现在的目标是先跑通 L1 训练链路，你优先关注：
+如果当前目标是先跑通 L1 训练链路，优先关注：
 
 1. `conda create -n gmr python=3.10`
 2. `pip install -e .`
@@ -381,4 +381,4 @@ bash teleop.sh
 4. `gvhmr_to_robot.py` 能跑
 5. `batch_gmr_pkl_to_csv.py` 能导出 CSV
 
-如果你以后想做在线遥操作或 XR 输入，再回来看 PICO 这一节就行。
+如果以后需要做在线遥操作或 XR 输入，再回来看 PICO 这一节即可。
