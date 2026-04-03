@@ -16,6 +16,12 @@
 - 内部 Python 包名和 Isaac Lab 扩展名仍然保持 `whole_body_tracking`
 - L1 在整个工程中的统一内部标识为 `l1`
 
+相关补充文档：
+
+- [docs/gvhmr_installation.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation.md)
+- [docs/gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+- [docs/problem_log.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/problem_log.md)
+
 ## 2. 这次改动实现了什么
 
 当前工程已经完成了 L1 机器人在这条模仿学习流水线中的基础接入，目标是让 L1 可以复用现有的 G1 训练框架。
@@ -442,24 +448,21 @@ GMR 会读取人体动作，然后结合：
 
 ### 7.1 GVHMR 环境
 
-推荐安装方式如下，尤其是 `chumpy` 相关问题建议按这个顺序安装：
+官方标准安装方式如下：
 
 ```bash
-cd /path/to/GVHMR
+git clone https://github.com/zju3dv/GVHMR.git
+cd GVHMR
 
 conda create -y -n gvhmr python=3.10
 conda activate gvhmr
-
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install numpy==1.23.5
-python -m pip install chumpy --no-build-isolation
-python -m pip install -r requirements.txt
-python -m pip install -e .
+pip install -r requirements.txt
+pip install -e .
 ```
 
 说明：
 
-- 这里单独预装 `chumpy`，是为了避开 `pip install -r requirements.txt` 时常见的构建失败问题
+- 如果 `pip install -r requirements.txt` 在 `chumpy` 上报错，再切换到兼容安装方式
 - 如果后面还需要 DPVO，再去看单独文档里的可选安装部分
 - 安装完成后，至少要保证 demo 能跑通并成功生成 `hmr4d_results.pt`
 
@@ -469,11 +472,29 @@ python -m pip install -e .
 
 ### 7.2 GMR 环境
 
-参考 GMR 官方安装说明完成：
+推荐安装方式如下：
 
-- MuJoCo 相关依赖
-- retarget 所需库
-- 确保 `scripts/gvhmr_to_robot.py` 可以运行
+```bash
+conda create -n gmr python=3.10 -y
+conda activate gmr
+
+cd ~/beyondmimic_ws/GMR
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .
+conda install -c conda-forge libstdcxx-ng -y
+```
+
+说明：
+
+- 安装目录必须是 `~/beyondmimic_ws/GMR`
+- 不要在 `~/beyondmimic_ws` 顶层直接执行 `pip install -e .`
+- 顶层工作区不是单独的 Python 包，直接安装会报：
+
+```text
+does not appear to be a Python project: neither 'setup.py' nor 'pyproject.toml' found
+```
+
+- 安装完成后，应确保 `scripts/gvhmr_to_robot.py` 可以运行
 
 单独的安装说明和 PICO 备用方案见：
 

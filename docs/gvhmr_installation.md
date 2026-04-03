@@ -15,7 +15,34 @@
 
 ## 2. 环境安装
 
-### 2.1 基础环境
+### 2.1 官方标准安装流程
+
+```bash
+git clone https://github.com/zju3dv/GVHMR.git
+cd GVHMR
+
+conda create -y -n gvhmr python=3.10
+conda activate gvhmr
+pip install -r requirements.txt
+pip install -e .
+```
+
+说明：
+
+- 这里推荐单独创建一个 `gvhmr` conda 环境
+- 不建议把 GVHMR、GMR、Isaac Lab 混装在一个环境里
+- `pip install -e .` 表示以 editable 模式安装当前仓库
+
+### 2.2 如果遇到 `chumpy` 安装报错
+
+部分机器在执行：
+
+```bash
+pip install -r requirements.txt
+```
+
+时，可能会在 `chumpy` 上失败。  
+如果出现这类问题，推荐改用下面这套兼容安装方式：
 
 ```bash
 git clone https://github.com/zju3dv/GVHMR.git
@@ -33,10 +60,9 @@ python -m pip install -e .
 
 说明：
 
-- 这里推荐单独创建一个 `gvhmr` conda 环境
-- 不建议把 GVHMR、GMR、Isaac Lab 混装在一个环境里
-- `pip install -e .` 表示以 editable 模式安装当前仓库
 - 单独预装 `chumpy`，是为了避开 `pip install -r requirements.txt` 时常见的构建失败问题
+- 如果官方标准流程能直接通过，优先使用官方标准流程
+- 只有出现 `chumpy` 构建失败时，再切换到这一套兼容流程
 
 补充说明：
 
@@ -49,7 +75,7 @@ python -m pip install -e .
 }
 ```
 
-### 2.2 可选安装：DPVO
+### 2.3 可选安装：DPVO
 
 说明：
 
@@ -101,21 +127,79 @@ mkdir -p inputs/checkpoints
 - [SMPL](https://smpl.is.tue.mpg.de/)
 - [SMPLX](https://smpl-x.is.tue.mpg.de/)
 
+当前流程需要的**具体文件**如下。
+
+#### SMPL 需要下载的文件
+
+目标是拿到 SMPL 的 `pkl` body model 文件，并整理成：
+
+```text
+inputs/checkpoints/body_models/smpl/
+├── SMPL_FEMALE.pkl
+└── SMPL_MALE.pkl
+```
+
+如果下载包中的原始文件名类似下面这种，也属于正确文件：
+
+```text
+basicModel_f_lbs_10_207_0_v1.0.0.pkl
+basicModel_m_lbs_10_207_0_v1.0.0.pkl
+```
+
+放置时可以直接保留原名，也可以按项目习惯整理成：
+
+```text
+SMPL_FEMALE.pkl
+SMPL_MALE.pkl
+```
+
+不需要下载的内容包括：
+
+- Maya 版本资源
+- Unity 版本资源
+- Blender add-on
+- Unreal Plugin (USMPL)
+- `.fbx` 资源
+
+也就是说，当前流程需要的是 **SMPL body model 的 `.pkl` 文件本体**，而不是 DCC/引擎插件资源。
+
+#### SMPL-X 需要下载的文件
+
+目标是拿到 SMPL-X 的 `npz` body model 文件，并整理成：
+
+```text
+inputs/checkpoints/body_models/smplx/
+├── SMPLX_NEUTRAL.npz
+├── SMPLX_FEMALE.npz
+└── SMPLX_MALE.npz
+```
+
+这一步优先关注：
+
+- `SMPLX_NEUTRAL.npz`
+- `SMPLX_FEMALE.npz`
+- `SMPLX_MALE.npz`
+
+如果下载包中包含更多附属文件，可以保留，但当前 GVHMR 主流程最核心的是上面这 3 个文件。
+
 然后把文件放到下面的目录结构中：
 
 ```text
 inputs/checkpoints/
 ├── body_models/smplx/
-│   └── SMPLX_{GENDER}.npz
+│   ├── SMPLX_NEUTRAL.npz
+│   ├── SMPLX_FEMALE.npz
+│   └── SMPLX_MALE.npz
 └── body_models/smpl/
-    └── SMPL_{GENDER}.pkl
+    ├── SMPL_FEMALE.pkl
+    └── SMPL_MALE.pkl
 ```
 
 含义说明：
 
-- `SMPLX_{GENDER}.npz`
+- `SMPLX_NEUTRAL.npz` / `SMPLX_FEMALE.npz` / `SMPLX_MALE.npz`
   - 用于 SMPLX 参数预测和评估
-- `SMPL_{GENDER}.pkl`
+- `SMPL_FEMALE.pkl` / `SMPL_MALE.pkl`
   - 用于渲染和评估
 
 ### 4.2 其他预训练模型
@@ -260,11 +344,8 @@ cd GVHMR
 
 conda create -y -n gvhmr python=3.10
 conda activate gvhmr
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install numpy==1.23.5
-python -m pip install chumpy --no-build-isolation
-python -m pip install -r requirements.txt
-python -m pip install -e .
+pip install -r requirements.txt
+pip install -e .
 ```
 
 ### 9.2 准备目录
