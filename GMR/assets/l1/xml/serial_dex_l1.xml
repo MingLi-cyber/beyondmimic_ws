@@ -48,11 +48,20 @@
    </default>
   </default>
  </default>
+ <statistic center="1.0 0.7 1.0" extent="0.8" />
+ <visual>
+  <headlight diffuse="0.6 0.6 0.6" ambient="0.1 0.1 0.1" specular="0.9 0.9 0.9" />
+  <rgba haze="0.15 0.25 0.35 1" />
+  <global azimuth="-140" elevation="-20" offwidth="2080" offheight="1170" />
+ </visual>
  <asset>
   <include file="assets.xml" />
+  <texture type="skybox" builtin="gradient" rgb1="1 1 1" rgb2="1 1 1" width="800" height="800" />
+  <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="1 1 1" rgb2="1 1 1" markrgb="0 0 0" width="300" height="300" />
+  <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0" />
  </asset>
  <worldbody>
-  <geom name="floor" type="plane" size="0 0 0.01" pos="0 0 0" rgba="0.95 0.95 0.95 1" contype="1" conaffinity="1" />
+  <geom name="floor" type="plane" size="0 0 0.01" material="groundplane" contype="1" conaffinity="0" priority="1" friction="0.6" condim="3" />
   <light name="spotlight" mode="targetbodycom" target="torso_base_link" pos="0 -1 2" />
   <body name="torso_base_link" pos="0 0 1.123">
    <freejoint name="torso_base_link" />
