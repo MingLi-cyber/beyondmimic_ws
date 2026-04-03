@@ -131,9 +131,15 @@ def process_file(smplx_file_path, tgt_file_path, tgt_robot, SMPLX_FOLDER, tgt_fo
         root_pos[:, :2] -= root_pos[0, :2]
         
         
+    joint_names = retarget.get_actuated_dof_names()
+    if len(joint_names) != dof_pos.shape[1]:
+        raise ValueError(
+            f"joint_names length mismatch: {len(joint_names)} vs dof_pos dim {dof_pos.shape[1]}"
+        )
+
     motion_data = {
         "robot": robot,
-        "joint_names": list(retarget.robot_dof_names.keys()),
+        "joint_names": joint_names,
         "fps": aligned_fps,
         "root_pos": root_pos,
         "root_rot": root_rot,

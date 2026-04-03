@@ -30,9 +30,12 @@ class GeneralMotionRetargeting:
         # Print DoF names in order
         print("[GMR] Robot Degrees of Freedom (DoF) names and their order:")
         self.robot_dof_names = {}
+        self.robot_dof_names_ordered = []
         for i in range(self.model.nv):  # 'nv' is the number of DoFs
             dof_name = mj.mj_id2name(self.model, mj.mjtObj.mjOBJ_JOINT, self.model.dof_jntid[i])
-            self.robot_dof_names[dof_name] = i
+            self.robot_dof_names_ordered.append(dof_name)
+            if dof_name is not None and dof_name not in self.robot_dof_names:
+                self.robot_dof_names[dof_name] = i
             if verbose:
                 print(f"DoF {i}: {dof_name}")
             
@@ -217,6 +220,16 @@ class GeneralMotionRetargeting:
                 
             
         return self.configuration.data.qpos.copy()
+
+    def get_actuated_dof_names(self):
+        """Return DoF names aligned with qpos[7:] (exclude floating base)."""
+        names = []
+        for i in range(6, self.model.nv):
+            name = self.robot_dof_names_ordered[i]
+            if name is None:
+                name = f"DOF_{i}"
+            names.append(name)
+        return names
 
 
     def error1(self):

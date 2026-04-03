@@ -149,12 +149,17 @@ if __name__ == "__main__":
         # save from wxyz to xyzw
         root_rot = np.array([qpos[3:7][[1,2,3,0]] for qpos in qpos_list])
         dof_pos = np.array([qpos[7:] for qpos in qpos_list])
+        joint_names = retarget.get_actuated_dof_names()
+        if len(joint_names) != dof_pos.shape[1]:
+            raise ValueError(
+                f"joint_names length mismatch: {len(joint_names)} vs dof_pos dim {dof_pos.shape[1]}"
+            )
         local_body_pos = None
         body_names = None
         
         motion_data = {
             "robot": args.robot,
-            "joint_names": list(retarget.robot_dof_names.keys()),
+            "joint_names": joint_names,
             "fps": aligned_fps,
             "root_pos": root_pos,
             "root_rot": root_rot,

@@ -27,16 +27,25 @@ if __name__ == "__main__":
         robot = motion_data.get("robot")
         joint_names = motion_data.get("joint_names")
         canonical_joint_names = ROBOT_CANONICAL_JOINTS_DICT.get(robot)
-        if canonical_joint_names and joint_names:
-            if len(joint_names) != dof_pos.shape[1]:
-                raise ValueError(
-                    f"Joint metadata length mismatch for {file}: {len(joint_names)} names vs {dof_pos.shape[1]} DoFs"
+        if canonical_joint_names:
+            if joint_names and len(joint_names) == dof_pos.shape[1]:
+                name_to_index = {name: idx for idx, name in enumerate(joint_names)}
+                missing_names = [name for name in canonical_joint_names if name not in name_to_index]
+                if missing_names:
+                    raise KeyError(f"Missing joint names for {robot} in {file}: {missing_names}")
+                dof_pos = dof_pos[:, [name_to_index[name] for name in canonical_joint_names]]
+            elif dof_pos.shape[1] == len(canonical_joint_names):
+                print(
+                    f"[WARN] {file}: invalid/missing joint_names metadata; "
+                    "assuming dof_pos is already in canonical order."
                 )
-            name_to_index = {name: idx for idx, name in enumerate(joint_names)}
-            missing_names = [name for name in canonical_joint_names if name not in name_to_index]
-            if missing_names:
-                raise KeyError(f"Missing joint names for {robot} in {file}: {missing_names}")
-            dof_pos = dof_pos[:, [name_to_index[name] for name in canonical_joint_names]]
+            else:
+                joint_name_count = len(joint_names) if joint_names else 0
+                raise ValueError(
+                    f"Joint metadata mismatch for {file}: "
+                    f"{joint_name_count} names, {dof_pos.shape[1]} DoFs, "
+                    f"{len(canonical_joint_names)} canonical joints."
+                )
         frame_rate = motion_data["fps"]            
         motion = np.zeros((dof_pos.shape[0], dof_pos.shape[1] + 7), dtype=np.float32)
         motion[:, :3] = motion_data["root_pos"]

@@ -52,9 +52,10 @@
   <include file="assets.xml" />
  </asset>
  <worldbody>
+  <geom name="floor" type="plane" size="0 0 0.01" pos="0 0 0" rgba="0.95 0.95 0.95 1" contype="1" conaffinity="1" />
   <light name="spotlight" mode="targetbodycom" target="torso_base_link" pos="0 -1 2" />
   <body name="torso_base_link" pos="0 0 1.123">
-   <freejoint />
+   <freejoint name="torso_base_link" />
    <site name="base" pos="0 0 0" />
    <site name="imu" pos="0 0 0" />
    <geom pos="0.030569 0 -0.0342" quat="1 0 0 0" type="mesh" rgba="1 1 0.8 1" mesh="torso_base_link" class="visual" />
