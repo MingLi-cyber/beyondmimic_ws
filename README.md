@@ -20,6 +20,7 @@
 
 - [docs/gvhmr_installation.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation.md)
 - [docs/gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+- [docs/git_sync_and_large_files.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/git_sync_and_large_files.md)
 - [docs/problem_log.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/problem_log.md)
 
 ## 2. 这次改动实现了什么
@@ -964,3 +965,57 @@ python scripts/rsl_rl/play.py \
 - 逐步执行每个命令
 - 每一步都检查输入输出和产物是否正确
 - 直到第一条 L1 动作训练成功
+
+## 16. 本机改代码、仿真机拉代码、大文件留本地
+
+推荐协作方式：
+
+- 本机负责修改代码、配置和文档
+- 代码通过 `git push bm main` 同步
+- 仿真机通过 `git pull bm main` 拉取更新
+- 权重、数据集、`pkl/pt/npz`、训练输出只保留在本地磁盘，不进入 Git 仓库
+
+仓库当前已经忽略以下大文件和目录：
+
+- `*.pt`
+- `*.pth`
+- `*.pkl`
+- `*.npz`
+- `*.onnx`
+- `GVHMR/inputs/checkpoints/`
+- `**/checkpoints/`
+- `GVHMR/train_test_dataset/`
+- `outputs/`
+- `videos/`
+- `wandb/`
+
+如果仿真机还有其他机器专用目录，不希望影响仓库其他机器，建议补充到：
+
+- `.git/info/exclude`
+
+常用流程：
+
+```bash
+# 本机开发前检查
+git status --short
+
+# 本机提交代码和文档
+git add README.md docs .gitignore
+git commit -m "Update docs or code"
+git push bm main
+
+# 仿真机同步代码
+cd ~/beyondmimic_ws
+git pull bm main
+```
+
+如果某个大文件或大目录已经被 Git 跟踪过，需要先取消跟踪：
+
+```bash
+git rm -r --cached <path>
+git commit -m "Stop tracking local large files"
+```
+
+详细说明见：
+
+- [docs/git_sync_and_large_files.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/git_sync_and_large_files.md)

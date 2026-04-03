@@ -1,6 +1,7 @@
 # Python 缓存
 __pycache__/
 *.py[cod]
+.DS_Store
 
 # 大文件 (权重、数据)
 *.pt
@@ -8,6 +9,8 @@ __pycache__/
 *.pkl
 *.npz
 *.onnx
+GVHMR/inputs/checkpoints/
+**/checkpoints/
 
 # 训练日志和缓存
 wandb/
@@ -17,6 +20,12 @@ videos/
 outputs/
 results/
 temp/
+GVHMR/train_test_dataset/
+
+# 机器本地专用目录建议写入 .git/info/exclude
+# 例如:
+# GVHMR/inputs/checkpoints/
+# GVHMR/train_test_dataset/
 
 # 虚拟环境 (如果有在文件夹里)
 env/
