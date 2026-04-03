@@ -10,13 +10,16 @@
 
 import argparse
 import numpy as np
+import pathlib
 import torch
 
 from isaaclab.app import AppLauncher
 
 # add argparse arguments
 parser = argparse.ArgumentParser(description="Replay converted motions.")
-parser.add_argument("--registry_name", type=str, required=True, help="The name of the wand registry.")
+parser.add_argument("--robot", type=str, default="g1", choices=("g1", "l1"), help="Robot model to use for replay.")
+parser.add_argument("--registry_name", type=str, default=None, help="The WandB registry artifact to replay.")
+parser.add_argument("--motion_file", type=str, default=None, help="Local npz motion file to replay.")
 
 # append AppLauncher cli args
 AppLauncher.add_app_launcher_args(parser)
@@ -39,8 +42,10 @@ from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
 ##
 # Pre-defined configs
 ##
-from whole_body_tracking.robots.g1 import G1_CYLINDER_CFG
+from whole_body_tracking.robots.registry import get_robot_tracking_spec
 from whole_body_tracking.tasks.tracking.mdp import MotionLoader
+
+ROBOT_SPEC = get_robot_tracking_spec(args_cli.robot)
 
 
 @configclass
@@ -58,7 +63,32 @@ class ReplayMotionsSceneCfg(InteractiveSceneCfg):
     )
 
     # articulation
-    robot: ArticulationCfg = G1_CYLINDER_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    robot: ArticulationCfg = ROBOT_SPEC.articulation_cfg.replace(prim_path="{ENV_REGEX_NS}/Robot")
+
+
+def _resolve_motion_file() -> str:
+    if args_cli.motion_file:
+        motion_file = pathlib.Path(args_cli.motion_file).expanduser()
+        if not motion_file.is_file():
+            raise FileNotFoundError(f"Motion file not found: {motion_file}")
+        return str(motion_file)
+
+    if args_cli.registry_name:
+        registry_name = args_cli.registry_name
+        if ":" not in registry_name:
+            registry_name += ":latest"
+
+        import wandb
+
+        api = wandb.Api()
+        artifact = api.artifact(registry_name)
+        download_dir = artifact.download()
+        motion_file = pathlib.Path(download_dir) / "motion.npz"
+        if not motion_file.is_file():
+            raise FileNotFoundError(f"Artifact {registry_name} did not contain motion.npz")
+        return str(motion_file)
+
+    raise ValueError("Provide either --motion_file or --registry_name.")
 
 
 def run_simulator(sim: sim_utils.SimulationContext, scene: InteractiveScene):
@@ -67,40 +97,7 @@ def run_simulator(sim: sim_utils.SimulationContext, scene: InteractiveScene):
     # Define simulation stepping
     sim_dt = sim.get_physics_dt()
 
-    registry_name = args_cli.registry_name
-    if ":" not in registry_name:  # Check if the registry name includes alias, if not, append ":latest"
-        registry_name += ":latest"
-    import pathlib
-
-    import wandb
-
-# ================= [修改开始] 自动回退逻辑 =================
-    import os  # 确保头部已经导入 os，如果没有请在这里导入
-
-    # 定义你的本地文件绝对路径 (硬编码作为兜底)
-    LOCAL_FALLBACK_PATH = "/home/yiqiu/qy_ws/Beyondmimic/whole_body_tracking/motions/kunkun.npz"
-
-    try:
-        print(f"正在尝试从 WandB 下载 Artifact: {args_cli.registry_name} ...")
-        # 尝试连接云端
-        api = wandb.Api()
-        artifact = api.artifact(args_cli.registry_name)
-        # 尝试下载
-        download_dir = artifact.download()
-        motion_file = str(pathlib.Path(download_dir) / "motion.npz")
-        print(f"WandB 下载成功，使用文件: {motion_file}")
-        
-    except Exception as e:
-        print(f"\n[警告] WandB 连接或下载失败: {e}")
-        print(">>> 正在尝试使用本地文件作为替补...")
-        
-        if os.path.exists(LOCAL_FALLBACK_PATH):
-            motion_file = LOCAL_FALLBACK_PATH
-            print(f"!!! 成功切换至本地文件: {motion_file} !!!\n")
-        else:
-            # 如果本地也没文件，那就真的抛出错误
-            raise FileNotFoundError(f"云端下载失败，且本地路径未找到文件: {LOCAL_FALLBACK_PATH}")
-    # ================= [修改结束] =================
+    motion_file = _resolve_motion_file()
 
     motion = MotionLoader(
         motion_file,

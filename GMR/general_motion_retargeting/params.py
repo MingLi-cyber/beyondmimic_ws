@@ -4,6 +4,39 @@ HERE = pathlib.Path(__file__).parent
 IK_CONFIG_ROOT = HERE / "ik_configs"
 ASSET_ROOT = HERE / ".." / "assets"
 
+L1_CANONICAL_JOINT_NAMES = (
+    "HIP_PITCH_L_J1",
+    "HIP_ROLL_L_J2",
+    "HIP_YAW_L_J3",
+    "KNEE_PITCH_L_J4",
+    "ANKLE_PITCH_L_J5",
+    "ANKLE_ROLL_L_J6",
+    "HIP_PITCH_R_J1",
+    "HIP_ROLL_R_J2",
+    "HIP_YAW_R_J3",
+    "KNEE_PITCH_R_J4",
+    "ANKLE_PITCH_R_J5",
+    "ANKLE_ROLL_R_J6",
+    "WAIST_YAW",
+    "WAIST_ROLL",
+    "SHOULDER_PITCH_L_J1",
+    "SHOULDER_ROLL_L_J2",
+    "ELBOW_PITCH_L_J3",
+    "ELBOW_YAW_L_J4",
+    "WRIST_PITCH_L_J5",
+    "WRIST_YAW_L_J6",
+    "WRIST_ROLL_L_J7",
+    "SHOULDER_PITCH_R_J1",
+    "SHOULDER_ROLL_R_J2",
+    "ELBOW_PITCH_R_J3",
+    "ELBOW_YAW_R_J4",
+    "WRIST_PITCH_R_J5",
+    "WRIST_YAW_R_J6",
+    "WRIST_ROLL_R_J7",
+    "HEAD_YAW_J1",
+    "HEAD_PITCH_J2",
+)
+
 ROBOT_XML_DICT = {
     "unitree_g1": ASSET_ROOT / "unitree_g1" / "g1_mocap_29dof.xml",
     "unitree_g1_with_hands": ASSET_ROOT / "unitree_g1" / "g1_mocap_29dof_with_hands.xml",
@@ -19,6 +52,7 @@ ROBOT_XML_DICT = {
     "galaxea_r1pro": ASSET_ROOT / "galaxea_r1pro" / "r1_pro.xml",
     "berkeley_humanoid_lite": ASSET_ROOT / "berkeley_humanoid_lite" / "bhl_scene.xml",
     "booster_k1": ASSET_ROOT / "booster_k1" / "K1_serial.xml",
+    "l1": ASSET_ROOT / "l1" / "xml" / "serial_dex_l1.xml",
     "pnd_adam_lite": ASSET_ROOT / "pnd_adam_lite" / "scene.xml",
     "tienkung": ASSET_ROOT / "tienkung" / "mjcf" / "tienkung.xml",
     "pal_talos": ASSET_ROOT / "pal_talos" / "talos.xml",
@@ -42,6 +76,7 @@ IK_CONFIG_DICT = {
         "galaxea_r1pro": IK_CONFIG_ROOT / "smplx_to_r1pro.json",
         "berkeley_humanoid_lite": IK_CONFIG_ROOT / "smplx_to_bhl.json",
         "booster_k1": IK_CONFIG_ROOT / "smplx_to_k1.json",
+        "l1": IK_CONFIG_ROOT / "smplx_to_l1.json",
         "pnd_adam_lite": IK_CONFIG_ROOT / "smplx_to_adam.json",
         "tienkung": IK_CONFIG_ROOT / "smplx_to_tienkung.json",
         "fourier_gr3": IK_CONFIG_ROOT / "smplx_to_gr3.json",
@@ -91,6 +126,7 @@ ROBOT_BASE_DICT = {
     "galaxea_r1pro": "torso_link4",
     "berkeley_humanoid_lite": "imu_2",
     "booster_k1": "Trunk",
+    "l1": "torso_base_link",
     "pnd_adam_lite": "pelvis",
     "tienkung": "Base_link",
     "pal_talos": "base_link",
@@ -112,8 +148,13 @@ VIEWER_CAM_DISTANCE_DICT = {
     "galaxea_r1pro": 3.0,
     "berkeley_humanoid_lite": 2.0,
     "booster_k1": 2.0,
+    "l1": 2.0,
     "pnd_adam_lite": 3.0,
     "tienkung": 3.0,
     "pal_talos": 3.0,
     "fourier_gr3": 2.0,
+}
+
+ROBOT_CANONICAL_JOINTS_DICT = {
+    "l1": L1_CANONICAL_JOINT_NAMES,
 }

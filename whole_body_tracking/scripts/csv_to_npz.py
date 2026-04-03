@@ -12,6 +12,7 @@ from isaaclab.app import AppLauncher
 # add argparse arguments
 parser = argparse.ArgumentParser(description="Replay motion from csv file and output to npz file.")
 parser.add_argument("--input_file", type=str, required=True, help="The path to the input motion csv file.")
+parser.add_argument("--robot", type=str, default="g1", choices=("g1", "l1"), help="Robot motion format to replay.")
 parser.add_argument("--input_fps", type=int, default=30, help="The fps of the input motion.")
 parser.add_argument("--frame_range", nargs=2, type=int, metavar=("START", "END"), help="frame range: START END")
 parser.add_argument("--output_name", type=str, required=True, help="The name of the motion npz file.")
@@ -34,13 +35,15 @@ from isaaclab.sim import SimulationContext
 from isaaclab.utils import configclass
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
 from isaaclab.utils.math import axis_angle_from_quat, quat_conjugate, quat_mul, quat_slerp
-from whole_body_tracking.robots.g1 import G1_CYLINDER_CFG
+from whole_body_tracking.robots.registry import get_robot_tracking_spec
+
+ROBOT_SPEC = get_robot_tracking_spec(args_cli.robot)
 
 @configclass
 class ReplayMotionsSceneCfg(InteractiveSceneCfg):
     ground = AssetBaseCfg(prim_path="/World/defaultGroundPlane", spawn=sim_utils.GroundPlaneCfg())
     sky_light = AssetBaseCfg(prim_path="/World/skyLight", spawn=sim_utils.DomeLightCfg(intensity=750.0, texture_file=f"{ISAAC_NUCLEUS_DIR}/Materials/Textures/Skies/PolyHaven/kloofendal_43d_clear_puresky_4k.hdr"))
-    robot: ArticulationCfg = G1_CYLINDER_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+    robot: ArticulationCfg = ROBOT_SPEC.articulation_cfg.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
 class MotionLoader:
     def __init__(self, motion_file, input_fps, output_fps, device, frame_range):
@@ -168,13 +171,7 @@ def main():
     sim = SimulationContext(sim_cfg)
     scene = InteractiveScene(ReplayMotionsSceneCfg(num_envs=1, env_spacing=2.0))
     sim.reset()
-    run_simulator(sim, scene, [
-        "left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint", "left_knee_joint", "left_ankle_pitch_joint", "left_ankle_roll_joint",
-        "right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint", "right_knee_joint", "right_ankle_pitch_joint", "right_ankle_roll_joint",
-        "waist_yaw_joint", "waist_roll_joint", "waist_pitch_joint",
-        "left_shoulder_pitch_joint", "left_shoulder_roll_joint", "left_shoulder_yaw_joint", "left_elbow_joint", "left_wrist_roll_joint", "left_wrist_pitch_joint", "left_wrist_yaw_joint",
-        "right_shoulder_pitch_joint", "right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint", "right_wrist_roll_joint", "right_wrist_pitch_joint", "right_wrist_yaw_joint"
-    ])
+    run_simulator(sim, scene, list(ROBOT_SPEC.joint_names))
 
 if __name__ == "__main__":
     main()

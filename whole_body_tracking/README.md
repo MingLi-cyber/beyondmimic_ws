@@ -86,7 +86,7 @@ Note: The reference motion should be retargeted and use generalized coordinates 
   acceleration) via forward kinematics,
 
 ```bash
-python scripts/csv_to_npz.py --input_file {motion_name}.csv --input_fps 30 --output_name {motion_name} --headless
+python scripts/csv_to_npz.py --robot {g1|l1} --input_file {motion_name}.csv --input_fps 30 --output_name {motion_name} --headless
 ```
 
 This will automatically upload the processed motion file to the WandB registry with output name {motion_name}.
@@ -94,7 +94,7 @@ This will automatically upload the processed motion file to the WandB registry w
 - Test if the WandB registry works properly by replaying the motion in Isaac Sim:
 
 ```bash
-python scripts/replay_npz.py --registry_name={your-organization}-org/wandb-registry-motions/{motion_name}
+python scripts/replay_npz.py --robot {g1|l1} --registry_name={your-organization}-org/wandb-registry-motions/{motion_name}
 ```
 
 - Debugging
@@ -106,7 +106,7 @@ python scripts/replay_npz.py --registry_name={your-organization}-org/wandb-regis
 - Train policy by the following command:
 
 ```bash
-python scripts/rsl_rl/train.py --task=Tracking-Flat-G1-v0 \
+python scripts/rsl_rl/train.py --task=Tracking-Flat-{G1|L1}-v0 \
 --registry_name {your-organization}-org/wandb-registry-motions/{motion_name} \
 --headless --logger wandb --log_project_name {project_name} --run_name {run_name}
 ```
@@ -116,7 +116,7 @@ python scripts/rsl_rl/train.py --task=Tracking-Flat-G1-v0 \
 - Play the trained policy by the following command:
 
 ```bash
-python scripts/rsl_rl/play.py --task=Tracking-Flat-G1-v0 --num_envs=2 --wandb_path={wandb-run-path}
+python scripts/rsl_rl/play.py --task=Tracking-Flat-{G1|L1}-v0 --num_envs=2 --wandb_path={wandb-run-path}
 ```
 
 The WandB run path can be located in the run overview. It follows the format {your_organization}/{project_name}/ along

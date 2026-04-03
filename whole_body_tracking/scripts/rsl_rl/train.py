@@ -24,7 +24,8 @@ parser.add_argument("--num_envs", type=int, default=None, help="Number of enviro
 parser.add_argument("--task", type=str, default=None, help="Name of the task.")
 parser.add_argument("--seed", type=int, default=None, help="Seed used for the environment")
 parser.add_argument("--max_iterations", type=int, default=None, help="RL Policy training iterations.")
-parser.add_argument("--registry_name", type=str, required=True, help="The name of the wand registry.")
+parser.add_argument("--registry_name", type=str, default=None, help="The name of the wand registry.")
+parser.add_argument("--motion_file", type=str, default=None, help="Local motion npz file to train against.")
 
 # append RSL-RL cli arguments
 cli_args.add_rsl_rl_args(parser)
@@ -47,6 +48,7 @@ simulation_app = app_launcher.app
 
 import gymnasium as gym
 import os
+import pathlib
 import torch
 from datetime import datetime
 
@@ -59,7 +61,6 @@ from isaaclab.envs import (
 )
 from isaaclab.utils.dict import print_dict
 #from isaaclab.utils.io import dump_pickle, dump_yaml
-import os
 import pickle
 import yaml
 
@@ -94,6 +95,30 @@ torch.backends.cudnn.deterministic = False
 torch.backends.cudnn.benchmark = False
 
 
+def _resolve_motion_file() -> str:
+    if args_cli.motion_file:
+        motion_file = pathlib.Path(args_cli.motion_file).expanduser()
+        if not motion_file.is_file():
+            raise FileNotFoundError(f"Motion file not found: {motion_file}")
+        return str(motion_file)
+
+    if args_cli.registry_name:
+        registry_name = args_cli.registry_name
+        if ":" not in registry_name:
+            registry_name += ":latest"
+
+        import wandb
+
+        api = wandb.Api()
+        artifact = api.artifact(registry_name)
+        download_path = pathlib.Path(artifact.download()) / "motion.npz"
+        if not download_path.is_file():
+            raise FileNotFoundError(f"Artifact {registry_name} did not contain motion.npz")
+        return str(download_path)
+
+    raise ValueError("Provide either --motion_file or --registry_name.")
+
+
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
 def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
     """Train with RSL-RL agent."""
@@ -109,45 +134,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     env_cfg.seed = agent_cfg.seed
     env_cfg.sim.device = args_cli.device if args_cli.device is not None else env_cfg.sim.device
 
-    # load the motion file from the wandb registry
-    registry_name = args_cli.registry_name
-    if ":" not in registry_name:  # Check if the registry name includes alias, if not, append ":latest"
-        registry_name += ":latest"
-    import pathlib
-
-    import wandb
-
- # ================= [修改开始] 自动回退逻辑 =================
-    # load the motion file from the wandb registry
-    registry_name = args_cli.registry_name
-    if ":" not in registry_name:
-        registry_name += ":latest"
-    
-    import pathlib
-    import wandb
-    import os 
-
-    # 定义本地兜底路径
-    LOCAL_FALLBACK_PATH = "/home/yiqiu/qy_ws/Beyondmimic/whole_body_tracking/motions/kunkun.npz"
-
-    try:
-        print(f"[INFO] 尝试连接 WandB 下载: {registry_name}")
-        api = wandb.Api()
-        artifact = api.artifact(registry_name)
-        download_path = artifact.download()
-        env_cfg.commands.motion.motion_file = str(pathlib.Path(download_path) / "motion.npz")
-        print(f"[INFO] WandB 下载成功，路径: {env_cfg.commands.motion.motion_file}")
-
-    except Exception as e:
-        print(f"[WARN] WandB 下载失败 (可能是网络原因): {e}")
-        print(f"[INFO] 尝试加载本地文件: {LOCAL_FALLBACK_PATH}")
-        
-        if os.path.exists(LOCAL_FALLBACK_PATH):
-            env_cfg.commands.motion.motion_file = LOCAL_FALLBACK_PATH
-            print(f"[INFO] !!! 已启用本地文件回退模式 !!!")
-        else:
-            raise FileNotFoundError(f"WandB 失败且本地文件不存在: {LOCAL_FALLBACK_PATH}")
-    # ================= [修改结束] =================
+    env_cfg.commands.motion.motion_file = _resolve_motion_file()
+    print(f"[INFO] Using motion file: {env_cfg.commands.motion.motion_file}")
     # specify directory for logging experiments
     log_root_path = os.path.join("logs", "rsl_rl", agent_cfg.experiment_name)
     log_root_path = os.path.abspath(log_root_path)
@@ -181,7 +169,11 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     # create runner from rsl-rl
     runner = OnPolicyRunner(
-        env, agent_cfg.to_dict(), log_dir=log_dir, device=agent_cfg.device, registry_name=registry_name
+        env,
+        agent_cfg.to_dict(),
+        log_dir=log_dir,
+        device=agent_cfg.device,
+        registry_name=args_cli.registry_name if args_cli.registry_name else env_cfg.commands.motion.motion_file,
     )
     # write git state to logs
     runner.add_git_repo_to_log(__file__)

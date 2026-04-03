@@ -132,6 +132,8 @@ def process_file(smplx_file_path, tgt_file_path, tgt_robot, SMPLX_FOLDER, tgt_fo
         
         
     motion_data = {
+        "robot": robot,
+        "joint_names": list(retarget.robot_dof_names.keys()),
         "fps": aligned_fps,
         "root_pos": root_pos,
         "root_rot": root_rot,

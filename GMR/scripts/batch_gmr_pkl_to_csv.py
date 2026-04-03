@@ -4,6 +4,8 @@ import os
 
 import numpy as np
 
+from general_motion_retargeting.params import ROBOT_CANONICAL_JOINTS_DICT
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Convert GMR pickle files to CSV (for beyondmimic)")
     parser.add_argument(
@@ -22,6 +24,19 @@ if __name__ == "__main__":
             continue
 
         dof_pos = motion_data["dof_pos"]
+        robot = motion_data.get("robot")
+        joint_names = motion_data.get("joint_names")
+        canonical_joint_names = ROBOT_CANONICAL_JOINTS_DICT.get(robot)
+        if canonical_joint_names and joint_names:
+            if len(joint_names) != dof_pos.shape[1]:
+                raise ValueError(
+                    f"Joint metadata length mismatch for {file}: {len(joint_names)} names vs {dof_pos.shape[1]} DoFs"
+                )
+            name_to_index = {name: idx for idx, name in enumerate(joint_names)}
+            missing_names = [name for name in canonical_joint_names if name not in name_to_index]
+            if missing_names:
+                raise KeyError(f"Missing joint names for {robot} in {file}: {missing_names}")
+            dof_pos = dof_pos[:, [name_to_index[name] for name in canonical_joint_names]]
         frame_rate = motion_data["fps"]            
         motion = np.zeros((dof_pos.shape[0], dof_pos.shape[1] + 7), dtype=np.float32)
         motion[:, :3] = motion_data["root_pos"]

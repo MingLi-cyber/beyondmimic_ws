@@ -62,6 +62,24 @@ import whole_body_tracking.tasks  # noqa: F401
 from whole_body_tracking.utils.exporter import attach_onnx_metadata, export_motion_policy_as_onnx
 
 
+def _resolve_wandb_motion_file(wandb_run) -> str | None:
+    art = next((artifact for artifact in wandb_run.used_artifacts() if artifact.type == "motions"), None)
+    if art is None:
+        return None
+
+    motion_file = pathlib.Path(art.download()) / "motion.npz"
+    if motion_file.is_file():
+        return str(motion_file)
+    return None
+
+
+def _resolve_local_checkpoint(log_root_path: str, agent_cfg: RslRlOnPolicyRunnerCfg) -> str:
+    resume_path = get_checkpoint_path(log_root_path, agent_cfg.load_run, agent_cfg.load_checkpoint)
+    if not os.path.isfile(resume_path):
+        raise FileNotFoundError(f"Checkpoint not found: {resume_path}")
+    return resume_path
+
+
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
 def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
     """Play with RSL-RL agent."""
@@ -95,63 +113,28 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         print(f"[INFO]: Loading model checkpoint from: {run_path}/{file}")
         resume_path = f"./logs/rsl_rl/temp/{file}"
 
-# [WandB 模式]
-        # 1. 优先使用命令行参数
         if args_cli.motion_file is not None:
             print(f"[INFO]: Using motion file from CLI: {args_cli.motion_file}")
             env_cfg.commands.motion.motion_file = args_cli.motion_file
         else:
-            # 2. 如果没传参数，才尝试从 WandB 下载
-            art = next((a for a in wandb_run.used_artifacts() if a.type == "motions"), None)
-            if art is None:
-                print("[WARN] No model artifact found in the run.")
-            else:
-                try:
-                    env_cfg.commands.motion.motion_file = str(pathlib.Path(art.download()) / "motion.npz")
-                except Exception as e:
-                    print(f"[WARN] WandB download failed: {e}")
-                    # 3. 如果下载失败，回退到本地硬编码路径
-                    fallback = "/home/yiqiu/qy_ws/Beyondmimic/whole_body_tracking/motions/kunkun.npz"
-                    if os.path.exists(fallback):
-                        print(f"[INFO] Using local fallback: {fallback}")
-                        env_cfg.commands.motion.motion_file = fallback
+            wandb_motion_file = _resolve_wandb_motion_file(wandb_run)
+            if wandb_motion_file:
+                env_cfg.commands.motion.motion_file = wandb_motion_file
+                print(f"[INFO]: Using motion artifact: {wandb_motion_file}")
 
     else:
-        # [修改] 绕过自动搜索，直接指定你图片里的那个文件的绝对路径
-        # 请确保下面的路径和你截图里的完全一致
-        resume_path = "/home/yiqiu/qy_ws/Beyondmimic/whole_body_tracking/logs/rsl_rl/g1_flat/2026-01-26_13-55-47_motion_4060_continued/model_5000.pt"
-        
-        print(f"[INFO] !!! 强制加载本地模型文件 !!!")
-        print(f"[INFO] 路径: {resume_path}")
-        
-        # 确保文件真的存在，不存在就报错
-        if not os.path.exists(resume_path):
-            raise FileNotFoundError(f"严重错误：找不到模型文件，请检查路径是否写错: {resume_path}")
+        resume_path = _resolve_local_checkpoint(log_root_path, agent_cfg)
+        print(f"[INFO]: Loading model checkpoint from: {resume_path}")
 
-        # [保持我们之前加的动作文件逻辑]
         if args_cli.motion_file is not None:
             print(f"[INFO]: Using motion file from CLI: {args_cli.motion_file}")
             env_cfg.commands.motion.motion_file = args_cli.motion_file
-        else:
-            # 本地兜底动作文件
-            local_motion = "/home/yiqiu/qy_ws/Beyondmimic/whole_body_tracking/motions/tennis.npz" # 你这里想看 tennis 还是 kunkun？记得改
-            if os.path.exists(local_motion):
-                env_cfg.commands.motion.motion_file = local_motion
-                print(f"[INFO] 使用本地动作文件: {local_motion}")
-        
-        # [修改] 新增：本地模式下的动作文件加载逻辑
-        if args_cli.motion_file is not None:
-            # 1. 优先使用命令行参数 --motion_file
-            print(f"[INFO]: Using motion file from CLI: {args_cli.motion_file}")
-            env_cfg.commands.motion.motion_file = args_cli.motion_file
-        else:
-            # 2. 使用本地硬编码路径作为兜底
-            local_fallback = "/home/yiqiu/qy_ws/Beyondmimic/whole_body_tracking/motions/kunkun.npz"
-            if os.path.exists(local_fallback):
-                print(f"[INFO]: Using local fallback motion file: {local_fallback}")
-                env_cfg.commands.motion.motion_file = local_fallback
-            else:
-                print(f"[WARN] No motion file specified and fallback not found at {local_fallback}")
+
+    if not os.path.isfile(env_cfg.commands.motion.motion_file):
+        raise FileNotFoundError(
+            f"Motion file not found: {env_cfg.commands.motion.motion_file}. "
+            "Pass --motion_file explicitly or provide a WandB run with a motions artifact."
+        )
     # create isaac environment
     env = gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array" if args_cli.video else None)
 
