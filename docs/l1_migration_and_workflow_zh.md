@@ -448,6 +448,10 @@ GMR 会读取人体动作，然后结合：
 - 依赖安装
 - demo 跑通
 
+单独的中文安装说明见：
+
+- [docs/gvhmr_installation_zh.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation_zh.md)
+
 ### 7.2 GMR 环境
 
 参考 GMR 官方安装说明完成：
@@ -455,6 +459,10 @@ GMR 会读取人体动作，然后结合：
 - MuJoCo 相关依赖
 - retarget 所需库
 - 确保 `scripts/gvhmr_to_robot.py` 可以运行
+
+单独的中文安装说明和 PICO 备用方案见：
+
+- [docs/gmr_installation_and_pico_zh.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico_zh.md)
 
 ### 7.3 Isaac Lab / whole_body_tracking 环境
 
