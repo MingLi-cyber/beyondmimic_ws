@@ -1,7 +1,7 @@
 {
     "robot_root_name": "torso_base_link",
     "human_root_name": "pelvis",
-    "ground_height": -0.015,
+    "ground_height": -0.012,
     "human_height_assumption": 1.8,
     "use_ik_match_table1": true,
     "use_ik_match_table2": false,
@@ -86,13 +86,13 @@
                 -0.5
             ]
         ],
-        "ankle_roll_l_j6_link": [
+        "left_toe_link": [
             "left_foot",
-            145,
-            6,
+            135,
+            8,
             [
                 0.0,
-                0.09,
+                0.02,
                 0.0
             ],
             [
@@ -134,13 +134,13 @@
                 -0.5
             ]
         ],
-        "ankle_roll_r_j6_link": [
+        "right_toe_link": [
             "right_foot",
-            145,
-            6,
+            135,
+            8,
             [
                 0.0,
-                -0.09,
+                -0.02,
                 0.0
             ],
             [
