@@ -90,6 +90,8 @@ class GeneralMotionRetargeting:
 
         self.human_body_to_task1 = {}
         self.human_body_to_task2 = {}
+        self.human_body_to_frame1 = {}
+        self.human_body_to_frame2 = {}
         self.pos_offsets1 = {}
         self.rot_offsets1 = {}
         self.pos_offsets2 = {}
@@ -116,6 +118,13 @@ class GeneralMotionRetargeting:
         for frame_name, entry in self.ik_match_table1.items():
             body_name, pos_weight, rot_weight, pos_offset, rot_offset = entry
             if pos_weight != 0 or rot_weight != 0:
+                if body_name in self.human_body_to_task1:
+                    prev_frame = self.human_body_to_frame1[body_name]
+                    raise ValueError(
+                        f"Duplicate human body mapping in ik_match_table1: "
+                        f"body '{body_name}' is used by both '{prev_frame}' and '{frame_name}'. "
+                        f"Current retargeter expects one human body per task table entry."
+                    )
                 task = mink.FrameTask(
                     frame_name=frame_name,
                     frame_type="body",
@@ -124,6 +133,7 @@ class GeneralMotionRetargeting:
                     lm_damping=1,
                 )
                 self.human_body_to_task1[body_name] = task
+                self.human_body_to_frame1[body_name] = frame_name
                 self.pos_offsets1[body_name] = np.array(pos_offset) - self.ground
                 self.rot_offsets1[body_name] = R.from_quat(
                     rot_offset, scalar_first=True
@@ -134,6 +144,13 @@ class GeneralMotionRetargeting:
         for frame_name, entry in self.ik_match_table2.items():
             body_name, pos_weight, rot_weight, pos_offset, rot_offset = entry
             if pos_weight != 0 or rot_weight != 0:
+                if body_name in self.human_body_to_task2:
+                    prev_frame = self.human_body_to_frame2[body_name]
+                    raise ValueError(
+                        f"Duplicate human body mapping in ik_match_table2: "
+                        f"body '{body_name}' is used by both '{prev_frame}' and '{frame_name}'. "
+                        f"Current retargeter expects one human body per task table entry."
+                    )
                 task = mink.FrameTask(
                     frame_name=frame_name,
                     frame_type="body",
@@ -142,6 +159,7 @@ class GeneralMotionRetargeting:
                     lm_damping=1,
                 )
                 self.human_body_to_task2[body_name] = task
+                self.human_body_to_frame2[body_name] = frame_name
                 self.pos_offsets2[body_name] = np.array(pos_offset) - self.ground
                 self.rot_offsets2[body_name] = R.from_quat(
                     rot_offset, scalar_first=True
