@@ -442,11 +442,26 @@ GMR 会读取人体动作，然后结合：
 
 ### 7.1 GVHMR 环境
 
-参考 GVHMR 官方安装说明完成：
+推荐安装方式如下，尤其是 `chumpy` 相关问题建议按这个顺序安装：
 
-- 模型下载
-- 依赖安装
-- demo 跑通
+```bash
+cd /path/to/GVHMR
+
+conda create -y -n gvhmr python=3.10
+conda activate gvhmr
+
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install numpy==1.23.5
+python -m pip install chumpy --no-build-isolation
+python -m pip install -r requirements.txt
+python -m pip install -e .
+```
+
+说明：
+
+- 这里单独预装 `chumpy`，是为了避开 `pip install -r requirements.txt` 时常见的构建失败问题
+- 如果后面还需要 DPVO，再去看单独文档里的可选安装部分
+- 安装完成后，至少要保证 demo 能跑通并成功生成 `hmr4d_results.pt`
 
 单独的中文安装说明见：
 

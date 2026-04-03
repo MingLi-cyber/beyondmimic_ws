@@ -23,8 +23,12 @@ cd GVHMR
 
 conda create -y -n gvhmr python=3.10
 conda activate gvhmr
-pip install -r requirements.txt
-pip install -e .
+
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install numpy==1.23.5
+python -m pip install chumpy --no-build-isolation
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
 说明：
@@ -32,6 +36,7 @@ pip install -e .
 - 这里推荐单独创建一个 `gvhmr` conda 环境
 - 不建议把 GVHMR、GMR、Isaac Lab 混装在一个环境里
 - `pip install -e .` 表示以 editable 模式安装当前仓库
+- 单独预装 `chumpy`，是为了避开 `pip install -r requirements.txt` 时常见的构建失败问题
 
 补充说明：
 
@@ -255,8 +260,11 @@ cd GVHMR
 
 conda create -y -n gvhmr python=3.10
 conda activate gvhmr
-pip install -r requirements.txt
-pip install -e .
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install numpy==1.23.5
+python -m pip install chumpy --no-build-isolation
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
 ### 9.2 准备目录
