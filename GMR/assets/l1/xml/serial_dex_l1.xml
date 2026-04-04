@@ -14,7 +14,7 @@
     <geom type="box" size="0.055 0.01 0.10" pos="0.0 -0.076 -0.02" />
    </default>
    <default class="collision_right_foot">
-    <geom type="box" size="0.055 0.01 0.10" pos="0.0 -0.076 -0.02" />
+    <geom type="box" size="0.055 0.01 0.10" pos="0.0 -0.076 0.06" />
    </default>
    <default class="collision_base_upper_box">
     <geom type="box" size="0.09 0.10 0.16" pos="0.02 0 0.20" />
