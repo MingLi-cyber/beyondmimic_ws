@@ -6,136 +6,50 @@
 
 - [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
 
-它和通用说明文档的区别是：
-
-- 通用原理文档解释“GMR 为什么这样工作”
-- 这份文档解释“当前 L1 这份配置每一项具体在做什么”
-
-建议配合下面两份文档一起看：
+它记录的是当前已经调到“动作大致流畅”的新 XML 坐标系版本。通用原理请先看：
 
 - [gmr_principle_and_ik_guide.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_principle_and_ik_guide.md)
-- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py)
 
-## 2. 先看整体结论
+## 2. 当前整体结论
 
-当前这份 `smplx_to_l1.json` 有几个明显特征：
+当前这份 `smplx_to_l1.json` 的策略是：
 
-1. 主线只启用了 `ik_match_table1`
-2. 下肢和根部的位置约束最强
-3. 躯干更强调姿态辅助
-4. 手臂参与跟踪，但整体优先级低于下肢
-5. `ik_match_table2` 被保留为第二阶段 refinement 参考，但当前没有启用
+- 启用两阶段 IK：`use_ik_match_table1 = true`，`use_ik_match_table2 = true`
+- `pelvis` 和双脚是主要位置锚点
+- `spine3` 只作为上躯干姿态参考，不作为强位置点
+- 髋、膝主要做姿态参考，位置权重为 `0`
+- 膝盖按铰链关节思路弱化，不强追完整 3D frame
+- 肘部权重接近关闭，只保留极弱位置项让 motion frame 能显示在肘附近
+- 手臂主要由 shoulder + wrist 控制，wrist 只追位置，不追朝向
+- 当前 L1 XML 已替换成新的 `serial_links.xml` frame convention，旧版本的 `rot_offset` 结论不再适用
 
-所以它的整体调参思路很像：
+## 3. 顶层字段
 
-- 先保住根部和双脚
-- 再给躯干一个姿态参考
-- 最后再让手臂尽量跟上
-
-## 3. 顶层字段逐项说明
-
-### 3.1 `robot_root_name`
-
-当前值：
+当前关键顶层字段：
 
 ```json
-"robot_root_name": "torso_base_link"
+{
+  "robot_root_name": "torso_base_link",
+  "human_root_name": "pelvis",
+  "ground_height": -0.46,
+  "human_height_assumption": 1.87,
+  "use_ik_match_table1": true,
+  "use_ik_match_table2": true
+}
 ```
-
-含义：
-
-- L1 的机器人根 body 选为 `torso_base_link`
 
 说明：
 
-- 这代表整台 L1 的参考 body 是躯干根部
-- 后面很多全身姿态理解，都会默认围绕这个 base body 来看
+- `ground_height = -0.46` 是当前用于避免 L1 穿地/悬空的全局地面补偿。
+- `table1` 是主对齐阶段。
+- `table2` 是 refinement 阶段，用更低或更保守的权重继续从 table1 的结果微调。
 
-### 3.2 `human_root_name`
-
-当前值：
-
-```json
-"human_root_name": "pelvis"
-```
-
-含义：
-
-- SMPL-X 的人体根节点是 `pelvis`
-
-说明：
-
-- GMR 会用它来计算所有其它人体 body 相对 root 的局部位移
-- `human_scale_table` 也是围绕它生效
-
-### 3.3 `ground_height`
-
-当前值：
-
-```json
-"ground_height": -0.012
-```
-
-含义：
-
-- 用于地面补偿的 z 偏移
-
-说明：
-
-- 这通常是经验调参值
-- 它可以帮助缓解整体悬空或轻微陷地
-
-### 3.4 `human_height_assumption`
-
-当前值：
-
-```json
-"human_height_assumption": 1.87
-```
-
-含义：
-
-- 当前配置默认按 1.87 米人体来估计比例
-
-说明：
-
-- 如果运行时指定了真实人体身高，GMR 会按比例修正 `human_scale_table`
-
-### 3.5 `use_ik_match_table1`
-
-当前值：
-
-```json
-"use_ik_match_table1": true
-```
-
-含义：
-
-- 第一阶段 IK 任务表启用
-
-### 3.6 `use_ik_match_table2`
-
-当前值：
-
-```json
-"use_ik_match_table2": false
-```
-
-含义：
-
-- 第二阶段 IK 任务表关闭
-
-说明：
-
-- 当前 `SMPL-X -> L1` 主线运行时不会真正用到 `table2`
-- 但 `table2` 仍值得保留，因为它反映了“如果未来启用第二阶段 refinement，大概会怎么配权重”
-
-## 4. `human_scale_table` 逐项说明
+## 4. `human_scale_table`
 
 当前配置：
 
 ```json
-"human_scale_table": {
+{
   "pelvis": 0.92,
   "spine3": 0.96,
   "left_hip": 0.98,
@@ -144,428 +58,194 @@
   "right_knee": 1.0,
   "left_foot": 1.0,
   "right_foot": 1.0,
-  "left_shoulder": 0.9,
-  "right_shoulder": 0.9,
-  "left_elbow": 0.92,
-  "right_elbow": 0.92,
-  "left_wrist": 0.94,
-  "right_wrist": 0.94
+  "left_shoulder": 0.68,
+  "right_shoulder": 0.68,
+  "left_elbow": 0.82,
+  "right_elbow": 0.82,
+  "left_wrist": 1.08,
+  "right_wrist": 1.08
 }
 ```
 
-整体趋势：
+当前调参意图：
 
-- 躯干和上肢大多小于 `1.0`
-- 膝和脚保持 `1.0`
-- 骨盆也略缩小
+- 腿部基本保留原始 reach，方便脚落点稳定。
+- 肩部缩到 `0.68`，减少双臂自然下垂时外展过大。
+- 肘部和腕部相对拉长，帮助手臂更接近伸直，减少“卡限位式弯曲”。
+- 左右上肢缩放保持对称，避免配置本身制造左右偏差。
 
-可以这样理解：
+## 5. `ik_match_table1` 当前主约束
 
-- 配置作者希望保留腿部 reach
-- 同时稍微收一下上半身和骨盆的有效尺寸
-- 这样常见动作里更不容易出现上半身或手臂“张得过开”
-
-逐项可读为：
-
-- `pelvis = 0.92`
-  - 根部平移略收一点，减少整体骨盆位移幅度
-- `spine3 = 0.96`
-  - 上躯干略缩，减少胸口到骨盆之间的有效拉伸
-- `left_hip/right_hip = 0.98`
-  - 髋部几乎保持原比例，只做很轻微收缩
-- `left_knee/right_knee = 1.0`
-  - 膝部完全保留原始局部长度
-- `left_foot/right_foot = 1.0`
-  - 双脚完全保留原始局部 reach，方便保持步态和落脚点
-- `left_shoulder/right_shoulder = 0.9`
-  - 肩部明显收一点，减轻手臂外展过大的倾向
-- `left_elbow/right_elbow = 0.92`
-  - 肘部略收，减少前臂过长带来的目标偏离
-- `left_wrist/right_wrist = 0.94`
-  - 手腕略收，但比肩部收得少
-
-## 5. `ik_match_table1` 总体理解
-
-`table1` 是当前真正在运行的主任务表。
-
-从它的权重分布可以看出几个策略：
-
-- 根部位置约束很强
-- 脚位置约束最强
-- 腿部位置比姿态更重要
-- 腰部更偏向姿态参考
-- 手臂有位置约束，但姿态权重不高
-
-换句话说，这张表优先保证：
-
-- 身体整体站位合理
-- 双脚尽量落对
-- 腿部链条先稳定
-- 上肢跟随但不过度抢约束
-
-## 6. `ik_match_table1` 逐项说明
-
-### 6.1 `torso_base_link -> pelvis`
+### 5.1 根部和躯干
 
 ```json
-"torso_base_link": ["pelvis", 120, 12, [0, 0, 0], [0.9961946980917455, 0, -0.08715574274765817, 0]]
+"torso_base_link": ["pelvis", 120, 30, [0.019749, 0.007998, -0.115557], [0.5, -0.5, -0.5, -0.5]]
+"waist_yaw_link": ["spine3", 0, 0, [0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]
+"waist_roll_link": ["spine3", 0, 30, [0.003342, -0.002646, -0.476988], [0.5, -0.5, -0.5, -0.5]]
 ```
 
 解释：
 
-- L1 躯干根部追人体骨盆
-- 位置权重 `120` 很高，说明整机根位置非常重要
-- 旋转权重 `12` 也不低，但明显次于位置
-- `rot_offset` 不是单位四元数，表示 L1 根部坐标轴与人体骨盆坐标轴存在固定夹角
+- `torso_base_link -> pelvis` 是根部主锚点，位置和姿态都很重要。
+- `waist_yaw_link -> spine3` 当前为占位，两个权重都是 `0`。
+- `waist_roll_link -> spine3` 只追姿态，不追位置；这是学习 G1 的做法，避免把 `spine3` 强拉到机器人腰部导致目标点飞到奇怪位置。
 
-直观作用：
-
-- 保住整个机器人主体的位置
-- 让骨盆朝向大致对齐，但不要让姿态约束压过位置
-
-### 6.2 `waist_yaw_link -> spine3`
+### 5.2 左腿
 
 ```json
-"waist_yaw_link": ["spine3", 0, 0, [0, 0, 0], [1, 0, 0, 0]]
+"hip_roll_l_j2_link": ["left_hip", 0, 50, [0.001085, -0.003371, -0.458497], [0.426776, -0.563793, -0.563793, -0.426776]]
+"knee_pitch_l_j4_link": ["left_knee", 0, 15, [-0.007591, -0.009851, -0.425279], [0.5, -0.5, -0.5, -0.5]]
+"ankle_roll_l_j6_link": ["left_foot", 150, 50, [-0.017079, 0.008308, -0.386656], [0.5, -0.5, -0.5, -0.5]]
 ```
 
 解释：
 
-- 这一行是占位项
-- 因为位置和旋转权重都为 `0`，当前不会参与求解
+- 左髋和左膝位置权重为 `0`，只提供姿态参考，避免中间关节强行抢位置。
+- 左脚是强位置和强姿态目标，负责稳定落脚和腿链末端。
 
-直观作用：
-
-- 目前没有直接单独约束 `waist_yaw_link`
-- 这个关节更多是通过其它整体 body 约束间接被带动
-
-### 6.3 `waist_roll_link -> spine3`
+### 5.3 右腿
 
 ```json
-"waist_roll_link": ["spine3", 6, 14, [0, 0, 0.02], [0.9990482215818578, 0, -0.043619387365336, 0]]
+"hip_roll_r_j2_link": ["right_hip", 0, 55, [0.000805, 0.003241, -0.457747], [0.426776, -0.563793, -0.563793, -0.426776]]
+"knee_pitch_r_j4_link": ["right_knee", 0, 10, [-0.003977, 0.010117, -0.425597], [0.5, -0.5, -0.5, -0.5]]
+"ankle_roll_r_j6_link": ["right_foot", 150, 50, [-0.015139, -0.006474, -0.316178], [0.5, -0.5, -0.5, -0.5]]
 ```
 
 解释：
 
-- 腰部 roll link 参考人体上躯干 `spine3`
-- 位置权重 `6` 很低
-- 旋转权重 `14` 明显更高
-- `pos_offset` 在局部 z 方向向上偏 `0.02`
+- 右髋比左髋姿态权重略高。
+- 右膝比左膝更弱，因为右膝强追 3D frame 会更容易拖坏髋和脚。
+- 右脚仍是强末端约束。
 
-直观作用：
-
-- 这不是为了让腰部去精确贴点
-- 更像是给躯干一个“朝向参考”
-- 轻微上移偏置，可能是为了让参考点更接近胸腰过渡处
-
-### 6.4 左腿三项
-
-#### `hip_roll_l_j2_link -> left_hip`
+### 5.4 左臂
 
 ```json
-"hip_roll_l_j2_link": ["left_hip", 45, 4, [0, 0.08, 0], [0.4267755048530407, -0.5637931078484661, -0.5637931078484661, -0.4267755048530407]]
+"shoulder_pitch_l_j1_link": ["left_shoulder", 24, 2, [-0.063338, 0.139018, -0.286099], [0.707107, 0.0, -0.707107, 0.0]]
+"elbow_pitch_l_j3_link": ["left_elbow", 0.001, 0, [-0.292882, 0.354945, -0.569814], [1.0, 0.0, 0.0, 0.0]]
+"wrist_roll_l_j7_link": ["left_wrist", 32, 0, [-0.133834, 0.143813, -0.781323], [1.0, 0.0, 0.0, 0.0]]
 ```
 
 解释：
 
-- 左髋 roll link 追踪人体左髋
-- 位置权重 `45` 明显高于旋转权重 `4`
-- `pos_offset` 往局部 y 正方向偏 `0.08`
+- 左肩现在映射到 `shoulder_pitch_l_j1_link`，不再是旧文档里的 `shoulder_roll_l_j2_link`。
+- 这样更符合“手臂从身前/身后抡到头顶”的肩 pitch 语义。
+- 左肘几乎不控制 IK，只用 `0.001` 的位置权重把调试用 motion frame 放回肘附近。
+- 左腕只追位置，朝向权重为 `0`，这样左手自然下垂时更不容易被 wrist 姿态约束撑开。
 
-直观作用：
-
-- 强调左髋目标点位置
-- 不强求左髋姿态完全一致
-- 偏移量把人体髋目标点移到更接近 L1 左腿 link 的几何位置
-
-#### `knee_pitch_l_j4_link -> left_knee`
+### 5.5 右臂
 
 ```json
-"knee_pitch_l_j4_link": ["left_knee", 36, 4, [0, 0.09, 0], [0.5, -0.5, -0.5, -0.5]]
+"shoulder_pitch_r_j1_link": ["right_shoulder", 24, 16, [-0.053748, -0.151843, -0.253049], [0.0, 0.707107, 0.0, 0.707107]]
+"elbow_pitch_r_j3_link": ["right_elbow", 0.001, 0, [-0.237619, -0.189961, -0.502066], [0.0, 0.0, 0.0, -1.0]]
+"wrist_roll_r_j7_link": ["right_wrist", 32, 0, [-0.15914, -0.10727, -0.632144], [-0.0, 0.0, 0.0, -1.0]]
 ```
 
 解释：
 
-- 左膝位置重要，姿态次要
-- `pos_offset` 略大于髋部，说明目标点进一步沿腿链偏开
-- `rot_offset` 说明人体膝与 L1 膝 link 坐标轴差异较大
+- 右肩也改为 `shoulder_pitch_r_j1_link`。
+- 右肩姿态权重高于左肩，是为了让挥拍阶段右肩更多参与抬臂，而不是把动作推给 wrist 或末端。
+- 右肘和左肘一样，基本不参与 IK。
+- 右腕关闭朝向约束，主要是为了避免 `WRIST_YAW_R_J6` / `WRIST_ROLL_R_J7` 在挥拍时贴限位。
 
-#### `ankle_roll_l_j6_link -> left_foot`
+## 6. `ik_match_table2` refinement
 
-```json
-"ankle_roll_l_j6_link": ["left_foot", 150, 5, [0, 0.1, 0], [0.5, -0.5, -0.5, -0.5]]
-```
+当前 table2 已启用。它不是备选表，而是在 table1 求解后继续跑一次的 refinement。
 
-解释：
-
-- 左脚位置权重 `150` 是当前最高一档
-- 旋转权重只有 `5`
-- `pos_offset` 再往 y 方向偏到 `0.1`
-
-直观作用：
-
-- 左脚落点非常重要
-- 左脚朝向有参考，但不如落点重要
-- 这是典型“先保步态支撑，再看脚朝向”的配置风格
-
-### 6.5 右腿三项
-
-右腿和左腿基本镜像：
-
-#### `hip_roll_r_j2_link -> right_hip`
-
-- 权重与左髋一致
-- `pos_offset` 改为 `y = -0.08`
-- 这是因为右侧链条是镜像方向
-
-#### `knee_pitch_r_j4_link -> right_knee`
-
-- 权重与左膝一致
-- `pos_offset` 改为 `y = -0.09`
-
-#### `ankle_roll_r_j6_link -> right_foot`
-
-- 权重与左脚一致
-- `pos_offset` 改为 `y = -0.1`
-
-整体含义：
-
-- 双腿被设计成尽量对称
-- 如果左右表现差异很大，通常优先怀疑输入人体数据或局部坐标系，而不是先怀疑表本身
-
-### 6.6 左臂三项
-
-#### `shoulder_roll_l_j2_link -> left_shoulder`
+### 6.1 根部和躯干
 
 ```json
-"shoulder_roll_l_j2_link": ["left_shoulder", 35, 2, [0, 0.02, 0], [-0.7071067811865475, 0, 0.7071067811865475, 0]]
+"torso_base_link": ["pelvis", 100, 30, [0.019749, 0.007998, -0.215557], [0.5, -0.5, -0.5, -0.5]]
+"waist_roll_link": ["spine3", 0, 30, [0.003342, -0.002646, -0.476988], [0.5, -0.5, -0.5, -0.5]]
 ```
-
-解释：
-
-- 左肩位置权重中等
-- 姿态权重较小
-- `rot_offset` 说明肩关节局部轴系差异明显
-
-直观作用：
-
-- 主要让肩位置跟住
-- 不强求肩坐标轴完全一致
-
-#### `elbow_pitch_l_j3_link -> left_elbow`
-
-```json
-"elbow_pitch_l_j3_link": ["left_elbow", 35, 1, [0, 0.03, 0], [0.7071067811865475, 0, 0.7071067811865475, 0]]
-```
-
-解释：
-
-- 左肘位置继续跟踪
-- 姿态权重只有 `1`
-
-直观作用：
-
-- 左肘主要作为几何位置约束
-- 让整条手臂在空间上大体合理即可
-
-#### `wrist_roll_l_j7_link -> left_wrist`
-
-```json
-"wrist_roll_l_j7_link": ["left_wrist", 40, 1, [0, 0.04, 0], [0, -0.7071067811865475, 0, -0.7071067811865475]]
-```
-
-解释：
-
-- 左手腕位置权重略高于肩肘
-- 姿态权重仍很低
-
-直观作用：
-
-- 说明配置更关心“手大概到位”
-- 不特别强调末端手腕姿态精确一致
-
-### 6.7 右臂三项
-
-右臂也是镜像设计：
-
-#### `shoulder_roll_r_j2_link -> right_shoulder`
-
-- 权重与左肩一致
-- `pos_offset` 改为 `y = -0.02`
-
-#### `elbow_pitch_r_j3_link -> right_elbow`
-
-- 权重与左肘一致
-- `pos_offset` 改为 `y = -0.03`
-
-#### `wrist_roll_r_j7_link -> right_wrist`
-
-- 权重与左腕一致
-- `pos_offset` 改为 `y = -0.04`
-
-整体意义：
-
-- 上肢目标也是左右对称设计
-- 这有利于减少配置本身带来的左右偏差
-
-## 7. `ik_match_table2` 总体理解
-
-虽然 `table2` 当前没启用，但它很有参考价值。
-
-它反映出一个很明显的第二阶段策略：
-
-- 根部和腰部更重视姿态 refinement
-- 脚部旋转权重显著上升
-- 手臂位置权重大幅下降，姿态权重上升
-
-也就是说，如果以后打开 `table2`，它更像在做：
-
-- 第一轮先把全身大位置摆对
-- 第二轮再把一些关键 body 的朝向补得更像
-
-## 8. `ik_match_table2` 与 `table1` 的主要差异
-
-### 8.1 根部
-
-`torso_base_link`：
-
-- `table1`: `pos=120, rot=12`
-- `table2`: `pos=100, rot=15`
 
 说明：
 
-- 第二轮里根部位置稍微放松一点
-- 姿态稍微更重视一点
+- 第二阶段根部位置略低于 table1，但仍然很强。
+- `spine3` 继续只追姿态。
+- `torso_base_link` 的 z offset 与 table1 不同，是当前高度/地面补偿调参后的结果。
 
-### 8.2 腰部
+### 6.2 下肢
 
-`waist_roll_link`：
-
-- `table1`: `pos=6, rot=14`
-- `table2`: `pos=0, rot=50`
-
-说明：
-
-- 第二轮几乎完全不管腰部位置
-- 主要强行修躯干姿态
-
-### 8.3 双腿
-
-髋和膝：
-
-- `table2` 中位置权重略降
-- 旋转权重升到 `8`
-
-脚踝：
-
-- `table1`: `pos=150, rot=5`
-- `table2`: `pos=100, rot=45`
+```json
+"hip_roll_l_j2_link": ["left_hip", 0, 50, ...]
+"knee_pitch_l_j4_link": ["left_knee", 0, 10, ...]
+"ankle_roll_l_j6_link": ["left_foot", 100, 50, ...]
+"hip_roll_r_j2_link": ["right_hip", 0, 55, ...]
+"knee_pitch_r_j4_link": ["right_knee", 0, 5, ...]
+"ankle_roll_r_j6_link": ["right_foot", 100, 50, ...]
+```
 
 说明：
 
-- 第二轮对双脚从“先保落点”转成“落点仍重要，但朝向也非常重要”
+- 脚在第二阶段仍然是强约束，但位置权重从 `150` 降到 `100`。
+- 膝盖在第二阶段进一步弱化，尤其右膝只保留很弱姿态参考。
 
-### 8.4 双臂
+### 6.3 上肢
 
-肩、肘、腕在 `table2` 中：
-
-- 位置权重都降到 `5`
-- 旋转权重都升到 `6`
-- 且 `pos_offset` 被清成 `0`
+```json
+"shoulder_pitch_l_j1_link": ["left_shoulder", 6, 2, ...]
+"elbow_pitch_l_j3_link": ["left_elbow", 0.001, 0, ...]
+"wrist_roll_l_j7_link": ["left_wrist", 16, 0, ...]
+"shoulder_pitch_r_j1_link": ["right_shoulder", 6, 8, ...]
+"elbow_pitch_r_j3_link": ["right_elbow", 0.001, 0, ...]
+"wrist_roll_r_j7_link": ["right_wrist", 16, 0, ...]
+```
 
 说明：
 
-- 第二轮如果启用，会更关注“手臂朝向像不像”
-- 不再太强调手臂末端去贴位置点
+- 第二阶段上肢位置权重整体更低，避免手臂末端过度拉扯身体。
+- 双肘仍然只是弱显示/弱参考。
+- 双腕继续只追位置，不追朝向。
+- 右肩在 refinement 中仍保留更高姿态权重，帮助挥拍阶段右臂向上走。
 
-## 9. 这份 L1 配置反映出的调参哲学
+## 7. 当前配置反映出的调参哲学
 
-如果把当前作者的调参思路总结成几句话，大概是：
+可以把这版 L1 配置理解为：
 
-1. 主线阶段先保双脚和根部位置
-2. 腿部位置优先于腿部姿态
-3. 腰部给适量姿态约束，但不过度抢权重
-4. 上肢先求空间上大体合理，不追很强的末端姿态
-5. 如果以后要追更细的姿态质量，再考虑启用第二阶段表
+1. 根部和双脚先保证整体站位与接地。
+2. `spine3`、髋、膝更多提供方向，不强追位置。
+3. 膝盖承认铰链限制，不追完整 3D frame。
+4. 手臂不用肘强控，改用 shoulder + wrist 控整条链。
+5. wrist 关闭朝向，优先保证轨迹和避免腕部限位。
+6. `table2` 用更保守的权重做第二阶段微调。
 
-## 10. 当前配置里哪些项最值得优先调
+## 8. 后续调参建议
 
-如果你后面要继续改 `smplx_to_l1.json`，建议优先关注下面这些项。
+### 8.1 脚陷地或悬空
 
-### 10.1 第一优先级
+优先看：
 
-- `torso_base_link`
-- `ankle_roll_l_j6_link`
-- `ankle_roll_r_j6_link`
-- `hip_roll_l_j2_link`
-- `hip_roll_r_j2_link`
+- `ground_height`
+- `torso_base_link -> pelvis` 的 `pos_offset[2]`
+- 双脚 `ankle_roll_*_j6_link` 的 `pos_offset[2]`
 
-原因：
+如果是整体高低问题，优先改 `ground_height` 或 pelvis z；如果只有单脚偏差，再改单脚 offset。
 
-- 它们决定整机站位、脚落点和下肢主结构
+### 8.2 手臂平举、下垂不自然或挥拍不到头顶
 
-### 10.2 第二优先级
+优先看：
 
-- `waist_roll_link`
-- `knee_pitch_l_j4_link`
-- `knee_pitch_r_j4_link`
+- `left_shoulder/right_shoulder` 的 `pos_offset` 与 `rot_weight`
+- `left_wrist/right_wrist` 的 `pos_offset`
+- `human_scale_table` 的 `shoulder/elbow/wrist`
 
-原因：
+不要优先把肘部权重加大。当前经验是：肘部强约束会让手臂更容易弯曲或出现“卡限位感”。
 
-- 它们会明显影响上半身气质和腿部中段形态
+### 8.3 手腕贴限位
 
-### 10.3 第三优先级
+当前策略是 wrist 只追位置、`rot_weight = 0`。如果后续又出现腕部贴限位，优先保持 wrist 朝向约束关闭，再调 shoulder 或 wrist 的位置 offset。
 
-- 双肩
-- 双肘
-- 双腕
+### 8.4 膝盖 frame 数字不好看
 
-原因：
+这不一定是问题。L1 膝盖是单轴铰链，不能合理追完整 3D knee frame。当前配置更看重整条腿、髋和脚自然，而不是把 knee frame compare 压到最低。
 
-- 当前配置下，上肢不是最核心稳定项
-- 先把下肢和根部稳定，再调上肢更划算
+## 9. 快速总结
 
-## 11. 调参时的具体建议
+当前最关键的几条：
 
-### 11.1 如果脚落点不对
-
-优先检查：
-
-- `ankle_roll_*`
-- `hip_roll_*`
-- `human_scale_table` 里的腿长相关项
-
-### 11.2 如果腿方向怪但落点差不多
-
-优先检查：
-
-- `hip_roll_*` / `knee_pitch_*` / `ankle_roll_*` 的 `rot_offset`
-
-### 11.3 如果上半身扭得怪
-
-优先检查：
-
-- `torso_base_link` 的 `rot_offset`
-- `waist_roll_link` 的 `rot_weight`
-
-### 11.4 如果手臂老是飘
-
-优先检查：
-
-- `left_shoulder/right_shoulder`
-- `left_elbow/right_elbow`
-- `left_wrist/right_wrist`
-
-但建议：
-
-- 在双脚和骨盆已经稳定后再处理
-
-## 12. 快速总结
-
-如果只想记住当前 L1 配置最关键的特点，可以记下面这些：
-
-1. 当前 `smplx_to_l1.json` 实际只跑 `table1`。
-2. 这份 `table1` 明显优先下肢和根部位置。
-3. `waist_roll_link` 更像姿态参考点，而不是强位置点。
-4. 上肢现在属于“跟随型约束”，不是主稳定约束。
-5. `table2` 像一个未来可启用的姿态 refinement 阶段。
+1. `table2` 已启用。
+2. 新 XML 后的肩映射是 `shoulder_pitch_*_j1_link`。
+3. `spine3` 只管姿态，不管位置。
+4. 髋/膝位置权重为 `0`，脚和 pelvis 是主要位置锚点。
+5. 肘几乎关闭，手臂主要由 shoulder + wrist 控。
+6. wrist 朝向权重为 `0`，用于减少挥拍时的腕部限位问题。

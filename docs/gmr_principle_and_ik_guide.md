@@ -193,9 +193,9 @@ GMR 内部把每一帧人体动作理解成：
 在这个文件里：
 
 - `use_ik_match_table1 = true`
-- `use_ik_match_table2 = false`
+- `use_ik_match_table2 = true`
 
-也就是说，当前 `SMPL-X -> L1` 主线只使用第一轮 IK。
+也就是说，当前 `SMPL-X -> L1` 主线使用两阶段 IK：`table1` 做主对齐，`table2` 从第一轮结果继续做 refinement。
 
 ## 6. IK 配置文件的整体结构
 
@@ -208,7 +208,7 @@ GMR 内部把每一帧人体动作理解成：
   "ground_height": 0.0,
   "human_height_assumption": 1.8,
   "use_ik_match_table1": true,
-  "use_ik_match_table2": false,
+  "use_ik_match_table2": true,
   "human_scale_table": { ... },
   "ik_match_table1": { ... },
   "ik_match_table2": { ... }
@@ -319,7 +319,7 @@ ratio = actual_human_height / human_height_assumption
 - 从第一轮结果继续优化
 - 用不同权重做补充修正
 
-当前 L1 主线里它是 `false`，所以第二轮没有真正参与运行。
+当前 L1 主线里它是 `true`，所以第二轮会在第一轮 IK 之后继续参与运行。
 
 ### 7.7 `human_scale_table`
 
@@ -535,10 +535,10 @@ ratio = actual_human_height / human_height_assumption
 
 ```json
 "use_ik_match_table1": true,
-"use_ik_match_table2": false
+"use_ik_match_table2": true
 ```
 
-所以当前 L1 主线只用第一轮。
+所以当前 L1 主线会跑两轮：第一轮负责主要位置/姿态对齐，第二轮负责更保守的 refinement。
 
 ## 11. 结合 L1 配置看几个具体例子
 
@@ -552,9 +552,9 @@ ratio = actual_human_height / human_height_assumption
 "torso_base_link": [
   "pelvis",
   120,
-  12,
-  [0.0, 0.0, 0.0],
-  [0.9961946980917455, 0.0, -0.08715574274765817, 0.0]
+  30,
+  [0.019749, 0.007998, -0.115557],
+  [0.5, -0.5, -0.5, -0.5]
 ]
 ```
 
@@ -571,8 +571,8 @@ ratio = actual_human_height / human_height_assumption
 "ankle_roll_l_j6_link": [
   "left_foot",
   150,
-  5,
-  [0.0, 0.1, 0.0],
+  50,
+  [-0.017079, 0.008308, -0.386656],
   [0.5, -0.5, -0.5, -0.5]
 ]
 ```
@@ -581,11 +581,71 @@ ratio = actual_human_height / human_height_assumption
 
 - 左脚踝 link 追人体左脚
 - 位置权重非常高，说明脚落点很关键
-- 姿态权重相对没那么高
-- `pos_offset` 在局部 y 方向上偏了 `0.1`
+- 姿态权重也较高，说明当前版本同时重视脚落点和脚朝向
+- `pos_offset` 是在新 L1 XML 坐标系下重新标定后的局部偏移
 - `rot_offset` 说明左脚目标坐标系被做过固定旋转
 
-### 11.3 `waist_yaw_link`
+### 11.3 `shoulder_pitch_*_j1_link -> shoulder`
+
+当前 L1 上肢肩部映射使用 `shoulder_pitch_*_j1_link`，不是旧版本里的 `shoulder_roll_*_j2_link`。
+
+```json
+"shoulder_pitch_l_j1_link": [
+  "left_shoulder",
+  24,
+  2,
+  [-0.063338, 0.139018, -0.286099],
+  [0.707107, 0.0, -0.707107, 0.0]
+]
+```
+
+含义：
+
+- 肩部更直接对应抡臂时的 pitch 语义
+- 左肩姿态权重较低，避免下垂时被撑得太开
+- 右肩姿态权重更高，用来帮助挥拍阶段右臂向上走
+
+### 11.4 `elbow_pitch_*_j3_link -> elbow`
+
+当前肘部几乎不参与 IK：
+
+```json
+"elbow_pitch_l_j3_link": [
+  "left_elbow",
+  0.001,
+  0,
+  [-0.292882, 0.354945, -0.569814],
+  [1.0, 0.0, 0.0, 0.0]
+]
+```
+
+含义：
+
+- `position_cost = 0.001` 主要是为了让调试用 motion frame 显示在肘附近
+- `orientation_cost = 0`，不让肘部 frame 强行控制整条手臂
+- 当前手臂主要由 shoulder + wrist 控制
+
+### 11.5 `wrist_roll_*_j7_link -> wrist`
+
+当前 wrist 只追位置，不追朝向：
+
+```json
+"wrist_roll_r_j7_link": [
+  "right_wrist",
+  32,
+  0,
+  [-0.15914, -0.10727, -0.632144],
+  [-0.0, 0.0, 0.0, -1.0]
+]
+```
+
+含义：
+
+- 关闭 wrist 朝向约束可以减少挥拍时 `WRIST_YAW` / `WRIST_ROLL` 贴限位
+- wrist 仍保留位置约束，用来控制手部轨迹
+- 如果手臂下垂或挥拍方向不自然，优先调 shoulder/wrist 的位置偏移和权重，不优先加强 elbow
+
+### 11.6 `waist_yaw_link`
 
 ```json
 "waist_yaw_link": [
@@ -772,7 +832,7 @@ GMR 是：
 3. `rot_offset` 是最关键的坐标系对齐参数，通常最先调。
 4. `pos_offset` 是局部坐标系里的目标点偏移，不是世界坐标直接平移。
 5. 两个 IK table 在当前实现里代表两阶段求解，不是两份候选配置。
-6. 当前 `SMPL-X -> L1` 主线只启用了 `ik_match_table1`。
+6. 当前 `SMPL-X -> L1` 主线启用了 `ik_match_table1` 和 `ik_match_table2` 两阶段求解。
 7. 当前配置里的四元数顺序是 `wxyz`，不是很多库默认的 `xyzw`。
 
 ## 16. 相关文件入口

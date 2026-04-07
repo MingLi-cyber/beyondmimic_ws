@@ -157,14 +157,17 @@ GMR 侧已经完成以下接入：
 - 躯干：`torso_base_link`、`waist_roll_link`
 - 左腿：`hip_roll_l_j2_link`、`knee_pitch_l_j4_link`、`ankle_roll_l_j6_link`
 - 右腿：`hip_roll_r_j2_link`、`knee_pitch_r_j4_link`、`ankle_roll_r_j6_link`
-- 左臂：`shoulder_roll_l_j2_link`、`elbow_pitch_l_j3_link`、`wrist_roll_l_j7_link`
-- 右臂：`shoulder_roll_r_j2_link`、`elbow_pitch_r_j3_link`、`wrist_roll_r_j7_link`
+- 左臂：`shoulder_pitch_l_j1_link`、`elbow_pitch_l_j3_link`、`wrist_roll_l_j7_link`
+- 右臂：`shoulder_pitch_r_j1_link`、`elbow_pitch_r_j3_link`、`wrist_roll_r_j7_link`
 
 当前版本的处理原则：
 
 - 头部关节保留在控制空间中
 - 但头部不参与 v1 的 SMPL-X 关键点匹配
 - 头部在导出动作中默认保持中立值
+- 当前 L1 IK 已启用 `ik_match_table2`，第二阶段用于 refinement
+- 当前手臂主要由 `shoulder + wrist` 控制，`elbow` 只保留极弱位置参考
+- 当前 wrist 关闭朝向约束，减少挥拍时腕部贴限位
 
 ### 4.4 L1 关节顺序已统一
 
@@ -274,10 +277,10 @@ BeyondMimic / Isaac Lab 侧已经新增：
 - `knee_pitch_r_j4_link`
 - `ankle_roll_r_j6_link`
 - `head_pitch_j2_link`
-- `shoulder_roll_l_j2_link`
+- `shoulder_pitch_l_j1_link`
 - `elbow_pitch_l_j3_link`
 - `wrist_roll_l_j7_link`
-- `shoulder_roll_r_j2_link`
+- `shoulder_pitch_r_j1_link`
 - `elbow_pitch_r_j3_link`
 - `wrist_roll_r_j7_link`
 
