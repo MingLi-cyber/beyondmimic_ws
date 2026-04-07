@@ -1,0 +1,783 @@
+# GMR 原理、操作流程与 IK 配置说明
+
+## 1. 文档目的
+
+这份文档用于把当前工程里 GMR 的三件事讲清楚：
+
+- GMR 在数学上到底在做什么
+- 当前工程里从人体动作到 L1 机器人的实际操作流程是什么
+- `ik config` 里的每个字段、每类数据分别代表什么
+
+本文默认当前工作区为：
+
+`/Users/hanah/Desktop/Code/beyondmimic_ws`
+
+当前主线主要关注：
+
+- 人体来源：`SMPL-X` 或 `GVHMR`
+- 机器人：`L1`
+- 主 IK 配置：`GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json`
+
+补充说明：
+
+- BVH 调参流程可参考 [bvh_gmr_alignment_playbook.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/bvh_gmr_alignment_playbook.md)
+- GMR 安装可参考 [gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+
+## 2. 先用一句话理解 GMR
+
+GMR 可以理解为：
+
+“先把人体每个关键 body 的目标位置和目标姿态准备好，再让机器人通过逆运动学，尽量去贴近这些目标。”
+
+它不是直接把人体关节角抄给机器人，因为：
+
+- 人体骨架和机器人骨架不同
+- 关节数量不同
+- 关节轴方向不同
+- 连杆长度不同
+- 机器人有关节限位和运动学约束
+
+所以 GMR 做的是“目标约束匹配”，不是“关节角复制”。
+
+## 3. GMR 的数学原理
+
+### 3.1 GMR 优化的对象是什么
+
+对于某一帧人体动作，GMR 会先构造一批 IK 目标。
+
+每个目标大致是：
+
+- 机器人某个 body
+- 要去追踪的人体某个 body
+- 追踪位置的权重
+- 追踪姿态的权重
+- 在人体 body 上额外加的平移偏移
+- 在人体 body 上额外加的旋转偏移
+
+然后 GMR 会求机器人关节变量的增量 `Δq`，使机器人尽量满足这些目标。
+
+可以把它近似理解为最小化下面这个目标函数：
+
+```text
+min over Δq:
+
+sum_i w_pos_i * || p_i(q) - p_i* ||^2
++ sum_i w_rot_i * || rot_error_i(q, R_i*) ||^2
++ λ * ||Δq||^2
+```
+
+其中：
+
+- `q` 是机器人当前姿态
+- `p_i(q)` 是机器人第 `i` 个 body 在当前姿态下的位置
+- `p_i*` 是这个 body 对应的人体目标位置
+- `R_i*` 是这个 body 对应的人体目标姿态
+- `w_pos_i` 是位置权重
+- `w_rot_i` 是旋转权重
+- `λ` 是阻尼项，对应求解时的 damping
+
+简单说：
+
+- 位置误差越小越好
+- 姿态误差越小越好
+- 同时不要让单步关节变化过大
+
+### 3.2 为什么要有阻尼
+
+逆运动学在以下场景容易不稳定：
+
+- 目标很多，而且彼此冲突
+- 某些姿态接近奇异位形
+- 机器人关节轴和人体目标差别很大
+
+所以 GMR 在求解时会加入阻尼，避免解发散或者抖动过大。
+
+在当前实现里，这些核心逻辑在：
+
+- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L231)
+
+### 3.3 GMR 不是直接用原始人体数据
+
+在真正进入 IK 之前，GMR 还会先对人体目标做三类处理：
+
+1. 缩放
+2. 姿态偏移
+3. 位置偏移
+
+这样做的原因是：
+
+- 人和机器人比例不同
+- 人体坐标轴和机器人 body 坐标轴不一致
+- 某些“跟踪点”不应该正好落在人体关节中心，而应该偏到更适合机器人 link 的位置
+
+这些预处理对应代码：
+
+- 缩放： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L311)
+- 偏移： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L336)
+
+## 4. 当前实现里的数据流
+
+### 4.1 输入的人体动作是什么格式
+
+GMR 内部把每一帧人体动作理解成：
+
+```text
+{
+  human_body_name: [global_translation_xyz, global_rotation_quaternion]
+}
+```
+
+其中旋转默认使用四元数，顺序是：
+
+`wxyz`
+
+这点非常重要，因为很多外部库默认是：
+
+`xyzw`
+
+如果顺序写错，姿态会完全错误。
+
+### 4.2 机器人输出是什么
+
+每一帧机器人动作最终会变成：
+
+- 根平移
+- 根旋转
+- 各关节位置
+
+在代码里，`retarget()` 返回的是机器人 `qpos`：
+
+- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L277)
+
+## 5. 当前工程里的实际操作流程
+
+下面用当前主线 `GVHMR -> GMR -> L1` 来说明。
+
+### 5.1 总流程
+
+```text
+视频
+-> GVHMR 输出人体动作
+-> GMR 读取人体动作
+-> 按 ik_config 构造目标
+-> IK 求解机器人姿态
+-> 导出 pkl
+-> 再转 csv / npz
+```
+
+### 5.2 GMR 内部单帧流程
+
+对于人体的每一帧，GMR 主要做下面几步：
+
+1. 读取当前帧人体各 body 的全局位置和全局旋转
+2. 按 `human_scale_table` 对人体局部骨段长度做缩放
+3. 按 `rot_offset` 旋转人体 body 坐标系
+4. 按 `pos_offset` 在人体 body 局部坐标系里加平移偏移
+5. 把处理后的目标写入 IK task
+6. 求解机器人当前帧的 IK
+7. 输出该帧机器人 `qpos`
+
+对应代码：
+
+- 加载配置： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L59)
+- 建任务： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L149)
+- 更新目标： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L208)
+- 执行求解： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L231)
+
+### 5.3 当前 L1 主线用的是哪个配置
+
+当前主线配置文件是：
+
+- [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
+
+在这个文件里：
+
+- `use_ik_match_table1 = true`
+- `use_ik_match_table2 = false`
+
+也就是说，当前 `SMPL-X -> L1` 主线只使用第一轮 IK。
+
+## 6. IK 配置文件的整体结构
+
+一个典型的 ik config 顶层大致长这样：
+
+```json
+{
+  "robot_root_name": "...",
+  "human_root_name": "...",
+  "ground_height": 0.0,
+  "human_height_assumption": 1.8,
+  "use_ik_match_table1": true,
+  "use_ik_match_table2": false,
+  "human_scale_table": { ... },
+  "ik_match_table1": { ... },
+  "ik_match_table2": { ... }
+}
+```
+
+下面逐个解释。
+
+## 7. 顶层字段的含义
+
+### 7.1 `robot_root_name`
+
+含义：
+
+- 机器人根 body 的名字
+
+作用：
+
+- 作为机器人整体参考 body
+- 帮助统一机器人坐标系理解
+
+L1 当前值：
+
+```json
+"robot_root_name": "torso_base_link"
+```
+
+### 7.2 `human_root_name`
+
+含义：
+
+- 人体源动作里的根 body 名
+
+作用：
+
+- GMR 做局部缩放时，要先从这个 root 出发计算“相对 root 的局部位移”
+
+SMPL-X 当前值：
+
+```json
+"human_root_name": "pelvis"
+```
+
+BVH 数据里常见的是：
+
+```json
+"human_root_name": "Hips"
+```
+
+### 7.3 `ground_height`
+
+含义：
+
+- 地面高度补偿项
+
+作用：
+
+- 当前实现里会把它变成 `[0, 0, ground_height]`
+- 然后在 `pos_offset` 上做修正
+
+直觉上可以理解为：
+
+- 让目标点和地面参考更对齐
+- 避免整体漂浮或整体陷地
+
+### 7.4 `human_height_assumption`
+
+含义：
+
+- 这份配置默认假设的人体身高
+
+作用：
+
+- 如果运行时传了 `actual_human_height`
+- 那么 GMR 会计算：
+
+```text
+ratio = actual_human_height / human_height_assumption
+```
+
+- 再用这个比例整体缩放 `human_scale_table`
+
+对应代码：
+
+- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L76)
+
+### 7.5 `use_ik_match_table1`
+
+含义：
+
+- 是否启用第一轮 IK 任务表
+
+一般用途：
+
+- 主任务
+- 粗对齐
+- 主体 body 的主要约束
+
+### 7.6 `use_ik_match_table2`
+
+含义：
+
+- 是否启用第二轮 IK 任务表
+
+一般用途：
+
+- 第二阶段 refinement
+- 从第一轮结果继续优化
+- 用不同权重做补充修正
+
+当前 L1 主线里它是 `false`，所以第二轮没有真正参与运行。
+
+### 7.7 `human_scale_table`
+
+含义：
+
+- 每个人体 body 的局部长度缩放系数
+
+注意：
+
+- 它缩放的是“相对 `human_root_name` 的局部位移”
+- 不是直接把世界坐标整体乘一个值
+
+当前实现做法是：
+
+1. 先取出 `body_pos - root_pos`
+2. 对这个局部向量乘缩放系数
+3. 再加回缩放后的 root 位置
+
+对应代码：
+
+- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L311)
+
+直观理解：
+
+- 小于 `1.0`：缩短这一段的有效 reach
+- 等于 `1.0`：保持原样
+- 大于 `1.0`：放大这一段的有效 reach
+
+## 8. `ik_match_table` 的结构和每列含义
+
+### 8.1 一行数据的格式
+
+每一行长这样：
+
+```json
+"robot_body_name": [
+  "human_body_name",
+  pos_weight,
+  rot_weight,
+  [offset_x, offset_y, offset_z],
+  [qw, qx, qy, qz]
+]
+```
+
+可以读成：
+
+“让机器人 `robot_body_name` 去追人体 `human_body_name`，位置和旋转分别按对应权重参与优化，追踪之前先给人体目标加一段局部平移和一段局部旋转。”
+
+### 8.2 第 1 列：`human_body_name`
+
+含义：
+
+- 这个机器人 body 追踪的是人体哪个 body
+
+例子：
+
+```json
+"torso_base_link": ["pelvis", ...]
+```
+
+意思是：
+
+- 机器人躯干根部主要参考人体骨盆
+
+### 8.3 第 2 列：`pos_weight`
+
+含义：
+
+- 位置误差的权重
+
+越大意味着：
+
+- 优化器越在意“这个机器人 body 要贴近人体目标点”
+
+经验理解：
+
+- 脚、根部往往位置权重较高
+- 因为脚的位置对稳定和接地影响大
+
+### 8.4 第 3 列：`rot_weight`
+
+含义：
+
+- 姿态误差的权重
+
+越大意味着：
+
+- 优化器越在意“这个 body 的朝向要像目标朝向”
+
+经验理解：
+
+- 躯干、脚踝、上臂这些经常需要一定姿态约束
+- 但如果权重过大，也容易与其它目标冲突
+
+### 8.5 第 4 列：`pos_offset`
+
+含义：
+
+- 在人体 body 的局部坐标系中加的三维平移偏移
+
+注意：
+
+- 它不是直接在世界坐标里加
+- 代码会先应用 `rot_offset`
+- 再用更新后的姿态把这个局部偏移转到全局坐标
+
+对应代码：
+
+- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L342)
+
+这意味着：
+
+- `pos_offset` 的方向会跟着 body 朝向一起转
+
+直观作用：
+
+- 把目标点从“人体关节中心”挪到更接近机器人 link 上合适的位置
+- 例如从 hip 中心偏到腿 link 一侧
+
+### 8.6 第 5 列：`rot_offset`
+
+含义：
+
+- 在人体 body 原始姿态基础上额外施加的旋转偏移
+
+格式：
+
+- 四元数
+- 顺序必须是 `wxyz`
+
+作用：
+
+- 把人体 body 坐标轴转到更适合机器人 body 坐标轴的参考方向
+
+这通常是调参最关键的一项。
+
+因为：
+
+- 人体骨架的局部轴方向和机器人 link 的局部轴方向通常并不一致
+- 如果不先把坐标系对齐，机器人就会“追错方向”
+
+## 9. 为什么教程总让你查四元数转换
+
+原因有三个。
+
+### 9.1 `rot_offset` 就是旋转
+
+教程让你看四元数，是因为 `rot_offset` 本质上就是：
+
+- “给目标 body 先转一个固定旋转”
+
+这个固定旋转最稳定的表达方式就是四元数。
+
+### 9.2 人脑更容易想欧拉角，机器更适合存四元数
+
+调参时，人通常会想：
+
+- “这里先绕 x 转 90 度”
+- “这里绕 y 再转 -90 度”
+
+所以教程会让你：
+
+1. 先用欧拉角思考
+2. 再把欧拉角转成四元数
+3. 写回 `rot_offset`
+
+### 9.3 不同库的四元数顺序不同
+
+这是最容易出错的地方。
+
+常见情况：
+
+- SciPy `Rotation.as_quat()` 默认给的是 `xyzw`
+- GMR 这里用的是 `wxyz`
+
+所以如果你直接复制 SciPy 的输出，不换顺序，就会错。
+
+## 10. 为什么会有两个 IK table
+
+很多人第一次看到这里都会以为：
+
+- 是不是两份备选配置
+- 是不是一份给上半身，一份给下半身
+
+在当前实现里，都不是。
+
+当前代码逻辑是：
+
+1. 先按 `ik_match_table1` 建一批任务并求解
+2. 把机器人姿态积分更新
+3. 如果开启了 `ik_match_table2`
+4. 再从当前机器人姿态继续按 `ik_match_table2` 求解一次
+
+对应代码：
+
+- 第一轮： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L235)
+- 第二轮： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L255)
+
+所以更准确的理解应该是：
+
+- `ik_match_table1` 是第一阶段约束
+- `ik_match_table2` 是第二阶段约束
+
+它们常见用途是：
+
+- 第一轮做主对齐
+- 第二轮做 refinement
+- 或者第一轮更看重位置，第二轮更看重姿态
+
+但并不是所有机器人都必须用两轮。
+
+当前 `smplx_to_l1.json` 里：
+
+```json
+"use_ik_match_table1": true,
+"use_ik_match_table2": false
+```
+
+所以当前 L1 主线只用第一轮。
+
+## 11. 结合 L1 配置看几个具体例子
+
+配置文件：
+
+- [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
+
+### 11.1 `torso_base_link -> pelvis`
+
+```json
+"torso_base_link": [
+  "pelvis",
+  120,
+  12,
+  [0.0, 0.0, 0.0],
+  [0.9961946980917455, 0.0, -0.08715574274765817, 0.0]
+]
+```
+
+含义：
+
+- L1 的 `torso_base_link` 去追人体 `pelvis`
+- 位置权重很高，说明根部位置很重要
+- 姿态也追，但比位置弱
+- `rot_offset` 不是单位四元数，说明骨盆坐标系和 L1 躯干根坐标系并不完全一致，需要先做固定对齐
+
+### 11.2 `ankle_roll_l_j6_link -> left_foot`
+
+```json
+"ankle_roll_l_j6_link": [
+  "left_foot",
+  150,
+  5,
+  [0.0, 0.1, 0.0],
+  [0.5, -0.5, -0.5, -0.5]
+]
+```
+
+含义：
+
+- 左脚踝 link 追人体左脚
+- 位置权重非常高，说明脚落点很关键
+- 姿态权重相对没那么高
+- `pos_offset` 在局部 y 方向上偏了 `0.1`
+- `rot_offset` 说明左脚目标坐标系被做过固定旋转
+
+### 11.3 `waist_yaw_link`
+
+```json
+"waist_yaw_link": [
+  "spine3",
+  0,
+  0,
+  [0.0, 0.0, 0.0],
+  [1.0, 0.0, 0.0, 0.0]
+]
+```
+
+含义：
+
+- 这行虽然存在，但位置权重和姿态权重都为 `0`
+- 当前实现里它不会参与求解
+
+也就是说：
+
+- 配置里可以保留一行做占位
+- 但只要两个权重都为 `0`，这行不会生效
+
+## 12. 实际调参时应该怎么改
+
+### 12.1 调参优先顺序
+
+建议按这个顺序：
+
+1. `rot_offset`
+2. `human_scale_table`
+3. `pos_offset`
+4. `pos_weight / rot_weight`
+
+原因：
+
+- 如果坐标轴都没对齐，先调权重通常没有意义
+- 如果比例不合适，后面位置再怎么追也会怪
+
+### 12.2 为什么先调 `rot_offset`
+
+因为很多“看起来像位置不对”的问题，本质上是：
+
+- 坐标系方向不一致
+
+例如：
+
+- 腿朝向完全别扭
+- 手腕方向翻转
+- 脚板角度非常奇怪
+
+这种问题通常优先怀疑 `rot_offset`。
+
+### 12.3 什么时候调 `pos_offset`
+
+当你发现：
+
+- 方向已经大体正确
+- 但目标点总是落在不合适的位置
+
+这时再去调 `pos_offset` 更合适。
+
+### 12.4 什么时候调权重
+
+当你发现：
+
+- 多个约束互相拉扯
+- 某个 body 追得太死，导致别处变差
+- 某个 body 完全没被重视
+
+这时再去调 `pos_weight` 和 `rot_weight`。
+
+## 13. 当前工程的推荐操作流程
+
+### 13.1 跑通主线
+
+先确保下面这条链路是通的：
+
+```text
+GVHMR -> GMR -> CSV -> NPZ
+```
+
+也就是先确认：
+
+- GMR 能正常读人体动作
+- L1 能正常输出 `pkl`
+- 导出 CSV 没问题
+
+### 13.2 再做 IK 调参
+
+调参时推荐：
+
+1. 先固定一个测试动作
+2. 每次只改 1 到 2 个 link
+3. 每轮都保留结果文件便于对比
+
+推荐的第一帧调参命令如下：
+
+```bash
+cd /Users/hanah/Desktop/Code/beyondmimic_ws/GMR
+
+/opt/anaconda3/bin/conda run -n gmr mjpython scripts/gvhmr_to_robot.py \
+  --gvhmr_pred_file /Users/hanah/Desktop/Code/beyondmimic_ws/GVHMR/outputs/demo/tennis/hmr4d_results.pt \
+  --robot l1 \
+  --motion_frame_scale 0.35 \
+  --show_target_names \
+  --target_names pelvis,left_foot,right_foot \
+  --freeze_first_frame
+```
+
+这条命令的用途是：
+
+- 固定在第 1 帧
+- 放大动作目标坐标系
+- 显示目标名称
+- 只看 `pelvis`、`left_foot`、`right_foot` 三个关键目标
+
+如果后面要看更多目标，可以把 `--target_names` 改成例如：
+
+```text
+pelvis,left_hip,left_knee,left_foot,right_hip,right_knee,right_foot
+```
+
+### 13.3 观察时要分清两件事
+
+你需要同时看：
+
+- 人体目标坐标系
+- 机器人原始 body 坐标系
+
+因为调 `rot_offset` 本质上就是在做：
+
+- “把人体目标坐标系转到机器人 body 坐标系”
+
+## 14. 常见误区
+
+### 14.1 误区一：GMR 是复制人体关节角
+
+不是。
+
+GMR 是：
+
+- 构造目标
+- 做 IK 优化
+- 求一个机器人可执行的姿态
+
+### 14.2 误区二：`human_scale_table` 是全局缩放
+
+不是。
+
+它主要作用于：
+
+- 相对人体 root 的局部位移
+
+### 14.3 误区三：`pos_offset` 是世界坐标偏移
+
+不是。
+
+它是：
+
+- 先定义在局部坐标系里
+- 再根据当前旋转转到全局坐标
+
+### 14.4 误区四：两个 table 是两份独立备选方案
+
+不是。
+
+在当前实现里它们是：
+
+- 两阶段顺序求解
+
+### 14.5 误区五：四元数随便写顺序都行
+
+不行。
+
+当前 GMR 配置里要的是：
+
+`wxyz`
+
+## 15. 快速总结
+
+如果只记住最关键的几句话，可以记下面这些：
+
+1. GMR 的本质是“带权重的多目标逆运动学”。
+2. `ik_match_table` 的每一行都在说“机器人哪个 body 去追人体哪个 body，怎么追，追多重”。
+3. `rot_offset` 是最关键的坐标系对齐参数，通常最先调。
+4. `pos_offset` 是局部坐标系里的目标点偏移，不是世界坐标直接平移。
+5. 两个 IK table 在当前实现里代表两阶段求解，不是两份候选配置。
+6. 当前 `SMPL-X -> L1` 主线只启用了 `ik_match_table1`。
+7. 当前配置里的四元数顺序是 `wxyz`，不是很多库默认的 `xyzw`。
+
+## 16. 相关文件入口
+
+- GMR 主实现： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py)
+- L1 主 IK 配置： [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
+- GMR 官方配置说明补充： [DOC.md](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/DOC.md)
+- BVH 对齐调参流程： [bvh_gmr_alignment_playbook.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/bvh_gmr_alignment_playbook.md)

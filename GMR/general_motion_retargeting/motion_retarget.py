@@ -56,11 +56,22 @@ class GeneralMotionRetargeting:
             if verbose:
                 print(f"Motor ID {i}: {motor_name}")
 
-        # Load the IK config
+        # Load the IK config. We tolerate "_comment" style metadata so the
+        # json files can stay self-documented without affecting runtime.
         with open(IK_CONFIG_DICT[src_human][tgt_robot]) as f:
             ik_config = json.load(f)
         if verbose:
             print("Use IK config: ", IK_CONFIG_DICT[src_human][tgt_robot])
+
+        ik_config["human_scale_table"] = self._sanitize_human_scale_table(
+            ik_config["human_scale_table"]
+        )
+        ik_config["ik_match_table1"] = self._sanitize_ik_match_table(
+            ik_config["ik_match_table1"], "ik_match_table1"
+        )
+        ik_config["ik_match_table2"] = self._sanitize_ik_match_table(
+            ik_config["ik_match_table2"], "ik_match_table2"
+        )
         
         # compute the scale ratio based on given human height and the assumption in the IK config
         if actual_human_height is not None:
@@ -108,6 +119,32 @@ class GeneralMotionRetargeting:
         self.setup_retarget_configuration()
         
         self.ground_offset = 0.0
+
+    def _sanitize_human_scale_table(self, scale_table):
+        sanitized = {}
+        for body_name, scale in scale_table.items():
+            if body_name.startswith("_"):
+                continue
+            if not isinstance(scale, (int, float)):
+                raise ValueError(
+                    f"Invalid human_scale_table entry for '{body_name}': "
+                    f"expected a number, got {type(scale).__name__}."
+                )
+            sanitized[body_name] = float(scale)
+        return sanitized
+
+    def _sanitize_ik_match_table(self, match_table, table_name):
+        sanitized = {}
+        for frame_name, entry in match_table.items():
+            if frame_name.startswith("_"):
+                continue
+            if not isinstance(entry, list) or len(entry) != 5:
+                raise ValueError(
+                    f"Invalid entry in {table_name} for '{frame_name}': "
+                    "expected [human_body_name, pos_weight, rot_weight, pos_offset_xyz, rot_offset_wxyz]."
+                )
+            sanitized[frame_name] = entry
+        return sanitized
 
     def setup_retarget_configuration(self):
         self.configuration = mink.Configuration(self.model)
@@ -302,6 +339,8 @@ class GeneralMotionRetargeting:
         for body_name in human_data.keys():
             pos, quat = human_data[body_name]
             offset_human_data[body_name] = [pos, quat]
+            if body_name not in pos_offsets or body_name not in rot_offsets:
+                continue
             # apply rotation offset first
             updated_quat = (R.from_quat(quat, scalar_first=True) * rot_offsets[body_name]).as_quat(scalar_first=True)
             offset_human_data[body_name][1] = updated_quat

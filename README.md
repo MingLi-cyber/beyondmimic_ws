@@ -20,6 +20,8 @@
 
 - [docs/gvhmr_installation.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation.md)
 - [docs/gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+- [docs/gmr_principle_and_ik_guide.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_principle_and_ik_guide.md)
+- [docs/l1_ik_config_line_by_line.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/l1_ik_config_line_by_line.md)
 - [docs/git_sync_and_large_files.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/git_sync_and_large_files.md)
 - [docs/problem_log.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/problem_log.md)
 

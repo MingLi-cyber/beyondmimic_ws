@@ -11,10 +11,10 @@
   <default class="collision">
    <geom contype="1" conaffinity="1" group="3" condim="3" friction="0.8 0.005 0.0001" />
    <default class="collision_left_foot">
-    <geom type="box" size="0.055 0.01 0.10" pos="0.0 -0.076 -0.02" />
+    <geom type="box" size="0.13 0.055 0.01" pos="0.025 0.0 -0.076" />
    </default>
    <default class="collision_right_foot">
-    <geom type="box" size="0.055 0.01 0.10" pos="0.0 -0.076 0.06" />
+    <geom type="box" size="0.13 0.055 0.01" pos="0.025 0.0 -0.076" />
    </default>
    <default class="collision_base_upper_box">
     <geom type="box" size="0.09 0.10 0.16" pos="0.02 0 0.20" />
@@ -32,10 +32,10 @@
     <geom type="sphere" size="0.07" pos="0.0 0.0 0.03" rgba="0.804 0.361 0.031 0.5" />
    </default>
    <default class="collision_knee_left">
-    <geom type="sphere" size="0.08" pos="0.0 0.0 -0.05" rgba="0.804 0.361 0.031 0.5" />
+    <geom type="sphere" size="0.08" pos="0.0 -0.04 0.0" rgba="0.804 0.361 0.031 0.5" />
    </default>
    <default class="collision_knee_right">
-    <geom type="sphere" size="0.08" pos="0.0 0.0 -0.05" rgba="0.804 0.361 0.031 0.5" />
+    <geom type="sphere" size="0.08" pos="0.0 0.04 0.0" rgba="0.804 0.361 0.031 0.5" />
    </default>
    <default class="collision_shoulder">
     <geom type="sphere" size="0.045" pos="0.0 0.0 0.0" rgba="0.804 0.361 0.031 0.5" />
