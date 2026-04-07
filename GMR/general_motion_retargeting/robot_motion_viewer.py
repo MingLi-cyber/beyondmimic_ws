@@ -30,7 +30,7 @@ def draw_frame(
             mat=mat.flatten(),
             rgba=rgba_list[i],
         )
-        if joint_name is not None:
+        if joint_name is not None and i == 0:
             geom.label = joint_name  # 这里赋名字
         fix = orientation_correction.as_matrix()
         mj.mjv_connector(
@@ -43,11 +43,22 @@ def draw_frame(
         v.user_scn.ngeom += 1
 
 class RobotMotionViewer:
+    CAMERA_AZIMUTH = {
+        "default": None,
+        "front": 180,
+        "back": 0,
+        "left": 90,
+        "right": -90,
+    }
+
     def __init__(self,
                 robot_type,
                 camera_follow=True,
+                camera_view="default",
                 motion_fps=30,
                 transparent_robot=0,
+                show_robot_frames=False,
+                robot_frame_scale=1.0,
                 # video recording
                 record_video=False,
                 video_path=None,
@@ -67,7 +78,20 @@ class RobotMotionViewer:
         self.motion_fps = motion_fps
         self.rate_limiter = RateLimiter(frequency=self.motion_fps, warn=False)
         self.camera_follow = camera_follow
+        if camera_view not in self.CAMERA_AZIMUTH:
+            raise ValueError(
+                f"Unsupported camera_view '{camera_view}'. "
+                f"Expected one of {sorted(self.CAMERA_AZIMUTH)}."
+            )
+        self.camera_view = camera_view
         self.record_video = record_video
+        self.show_robot_frames = show_robot_frames
+
+        if robot_frame_scale <= 0:
+            raise ValueError(f"robot_frame_scale must be positive, got {robot_frame_scale}")
+        if self.show_robot_frames:
+            self.model.vis.scale.framewidth *= robot_frame_scale
+            self.model.vis.scale.framelength *= robot_frame_scale
 
 
         self.viewer = mjv.launch_passive(
@@ -79,6 +103,8 @@ class RobotMotionViewer:
             )      
 
         self.viewer.opt.flags[mj.mjtVisFlag.mjVIS_TRANSPARENT] = transparent_robot
+        if self.show_robot_frames:
+            self.viewer.opt.frame = mj.mjtFrame.mjFRAME_BODY
         
         if self.record_video:
             assert video_path is not None, "Please provide video path for recording"
@@ -99,6 +125,10 @@ class RobotMotionViewer:
             # human data
             human_motion_data=None, 
             show_human_body_name=False,
+            target_name_filter=None,
+            robot_reference_frame_names=None,
+            robot_reference_frame_scale=0.1,
+            robot_reference_pos_offset=np.array([0.0, 0.0, 0.0]),
             # scale for human point visualization
             human_point_scale=0.1,
             # human pos offset add for visualization    
@@ -127,13 +157,19 @@ class RobotMotionViewer:
             self.viewer.cam.lookat = self.data.xpos[self.model.body(self.robot_base).id]
             self.viewer.cam.distance = self.viewer_cam_distance
             self.viewer.cam.elevation = -10  # 正面视角，轻微向下看
-            # self.viewer.cam.azimuth = 180    # 正面朝向机器人
+            camera_azimuth = self.CAMERA_AZIMUTH[self.camera_view]
+            if camera_azimuth is not None:
+                self.viewer.cam.azimuth = camera_azimuth
         
         if human_motion_data is not None:
             # Clean custom geometry
             self.viewer.user_scn.ngeom = 0
+            if target_name_filter is not None:
+                target_name_filter = set(target_name_filter)
             # Draw the task targets for reference
             for human_body_name, (pos, rot) in human_motion_data.items():
+                if target_name_filter is not None and human_body_name not in target_name_filter:
+                    continue
                 draw_frame(
                     pos,
                     R.from_quat(rot, scalar_first=True).as_matrix(),
@@ -142,6 +178,23 @@ class RobotMotionViewer:
                     pos_offset=human_pos_offset,
                     joint_name=human_body_name if show_human_body_name else None
                     )
+        else:
+            self.viewer.user_scn.ngeom = 0
+
+        if robot_reference_frame_names is not None:
+            for body_name in robot_reference_frame_names:
+                try:
+                    body_id = self.model.body(body_name).id
+                except KeyError:
+                    continue
+                draw_frame(
+                    self.data.xpos[body_id].copy(),
+                    self.data.xmat[body_id].reshape(3, 3).copy(),
+                    self.viewer,
+                    robot_reference_frame_scale,
+                    joint_name=f"robot:{body_name}",
+                    pos_offset=robot_reference_pos_offset,
+                )
 
         self.viewer.sync()
         if rate_limit is True:
@@ -152,6 +205,12 @@ class RobotMotionViewer:
             self.renderer.update_scene(self.data, camera=self.viewer.cam)
             img = self.renderer.render()
             self.mp4_writer.append_data(img)
+
+    def wait_until_closed(self, sync_fps=30):
+        wait_limiter = RateLimiter(frequency=sync_fps, warn=False)
+        while self.viewer.is_running():
+            self.viewer.sync()
+            wait_limiter.sleep()
     
     def close(self):
         self.viewer.close()

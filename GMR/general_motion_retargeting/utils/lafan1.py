@@ -5,6 +5,17 @@ import general_motion_retargeting.utils.lafan_vendor.utils as utils
 from general_motion_retargeting.utils.lafan_vendor.extract import read_bvh
 
 
+def _require_bones(result, required_bones, format_name, bvh_file):
+    missing = [bone for bone in required_bones if bone not in result]
+    if missing:
+        raise ValueError(
+            f"BVH bone names do not match '{format_name}'. Missing bones: {missing}. "
+            f"If this is an Xsens BVH (e.g. LeftHip/LeftKnee/LeftAnkle), "
+            f"use scripts/xsens_bvh_to_robot.py instead of bvh_to_robot.py. "
+            f"File: {bvh_file}"
+        )
+
+
 def load_bvh_file(bvh_file, format="lafan1"):
     """
     Must return a dictionary with the following structure:
@@ -29,10 +40,22 @@ def load_bvh_file(bvh_file, format="lafan1"):
             result[bone] = [position, orientation]
             
         if format == "lafan1":
+            _require_bones(
+                result,
+                required_bones=("LeftFoot", "LeftToe", "RightFoot", "RightToe"),
+                format_name="lafan1",
+                bvh_file=bvh_file,
+            )
             # Add modified foot pose
             result["LeftFootMod"] = [result["LeftFoot"][0], result["LeftToe"][1]]
             result["RightFootMod"] = [result["RightFoot"][0], result["RightToe"][1]]
         elif format == "nokov":
+            _require_bones(
+                result,
+                required_bones=("LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase"),
+                format_name="nokov",
+                bvh_file=bvh_file,
+            )
             result["LeftFootMod"] = [result["LeftFoot"][0], result["LeftToeBase"][1]]
             result["RightFootMod"] = [result["RightFoot"][0], result["RightToeBase"][1]]
         else:
@@ -45,5 +68,4 @@ def load_bvh_file(bvh_file, format="lafan1"):
     human_height = 1.75  # cm to m
 
     return frames, human_height
-
 
