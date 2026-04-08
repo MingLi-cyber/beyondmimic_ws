@@ -25,6 +25,51 @@
 - [docs/git_sync_and_large_files.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/git_sync_and_large_files.md)
 - [docs/problem_log.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/problem_log.md)
 
+## 0. 先进入正确目录再运行命令
+
+这个工作区由三个独立子项目组成，很多脚本路径都是相对于各自子项目根目录写的。不要在 `~/beyondmimic_ws` 顶层直接运行子项目脚本。
+
+最常用入口如下：
+
+```bash
+# GVHMR：视频 -> hmr4d_results.pt
+cd /home/dex/beyondmimic_ws/GVHMR
+conda activate gvhmr
+python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
+
+# GMR：hmr4d_results.pt -> L1 pkl/csv
+cd /home/dex/beyondmimic_ws/GMR
+conda activate gmr
+python scripts/gvhmr_to_robot.py \
+  --gvhmr_pred_file /home/dex/beyondmimic_ws/GVHMR/outputs/demo/tennis/hmr4d_results.pt \
+  --robot l1 \
+  --record_video \
+  --save_path motions/L1/example.pkl
+python scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
+
+# whole_body_tracking：csv -> npz -> replay/train/play
+cd /home/dex/beyondmimic_ws/whole_body_tracking
+conda activate env_isaaclab
+python scripts/csv_to_npz.py \
+  --robot l1 \
+  --input_file /home/dex/beyondmimic_ws/GMR/motions/L1/csv/example.csv \
+  --input_fps 30 \
+  --output_name example \
+  --headless
+```
+
+如果你看到下面这种错误：
+
+```text
+python: can't open file '/home/dex/beyondmimic_ws/tools/demo/demo.py': [Errno 2] No such file or directory
+```
+
+原因通常是还停在 `~/beyondmimic_ws` 顶层。正确做法是先执行：
+
+```bash
+cd /home/dex/beyondmimic_ws/GVHMR
+```
+
 ## 2. 这次改动实现了什么
 
 当前工程已经完成了 L1 机器人在这条模仿学习流水线中的基础接入，目标是让 L1 可以复用现有的 G1 训练框架。
@@ -894,10 +939,10 @@ python tools/demo/demo.py --video=/path/to/video.mp4 -s
 ```bash
 cd /Users/hanah/Desktop/Code/beyondmimic_ws/GMR
 python scripts/gvhmr_to_robot.py \
-  --gvhmr_pred_file /path/to/hmr4d_results.pt \
+  --gvhmr_pred_file ../GVHMR/outputs/demo/tennis/hmr4d_results.pt \
   --robot l1 \
   --record_video \
-  --save_path motions/L1/example.pkl
+  --save_path motions/L1/tennis.pkl
 python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 ```
 

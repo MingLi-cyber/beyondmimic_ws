@@ -375,3 +375,105 @@ git push bm main
 cd ~/beyondmimic_ws
 git pull bm main
 ```
+
+## 记录 05：GVHMR demo 路径错误与 PyTorch 2.6+ 权重加载兼容问题
+
+### 问题 1：在工作区顶层运行 GVHMR demo，提示找不到 `tools/demo/demo.py`
+
+报错现象：
+
+```text
+python: can't open file '/home/dex/beyondmimic_ws/tools/demo/demo.py': [Errno 2] No such file or directory
+```
+
+结论：
+
+- 这是运行目录错误，不是 GVHMR 环境损坏
+
+原因：
+
+- `beyondmimic_ws` 顶层是总工作区
+- `tools/demo/demo.py` 位于 `GVHMR/tools/demo/demo.py`
+- 在顶层直接运行 `python tools/demo/demo.py ...` 时，Python 会去找 `/home/dex/beyondmimic_ws/tools/demo/demo.py`，这个文件不存在
+
+正确做法：
+
+```bash
+cd /home/dex/beyondmimic_ws/GVHMR
+conda activate gvhmr
+python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
+```
+
+补充说明：
+
+- 如果已经在 `/home/dex/beyondmimic_ws/GVHMR`，不要再执行 `cd GVHMR/`
+- 这时再执行 `cd GVHMR/` 会报：
+
+```text
+bash: cd: GVHMR/: 没有那个文件或目录
+```
+
+### 问题 2：GVHMR demo 在 YOLO 权重加载时报 `_pickle.UnpicklingError`
+
+报错现象：
+
+```text
+_pickle.UnpicklingError: Weights only load failed.
+In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`.
+Unsupported global: GLOBAL ultralytics.nn.tasks.DetectionModel
+```
+
+结论：
+
+- 根因是 PyTorch 2.6+ 的 `torch.load` 默认行为变化，与当前 `ultralytics` 加载本地 `yolov8x.pt` 的方式不兼容
+- 不是 `yolov8x.pt` 缺失；本地权重文件存在于：
+
+```text
+/home/dex/beyondmimic_ws/GVHMR/inputs/checkpoints/yolo/yolov8x.pt
+```
+
+定位结果：
+
+- 报错发生在：
+
+```text
+GVHMR/hmr4d/utils/preproc/tracker.py
+```
+
+- 触发代码是 `Tracker()` 初始化中的：
+
+```python
+YOLO(PROJ_ROOT / "inputs/checkpoints/yolo/yolov8x.pt")
+```
+
+解决方案：
+
+- 在 `tracker.py` 中增加一个局部兼容补丁
+- 只在初始化 YOLO 本地可信权重时，临时把 `torch.load` 的 `weights_only` 默认值设为 `False`
+- 初始化完成后立即恢复原始 `torch.load`
+
+验证方式：
+
+```bash
+cd /home/dex/beyondmimic_ws/GVHMR
+conda activate gvhmr
+python -c "from hmr4d.utils.preproc.tracker import Tracker; Tracker(); print('tracker ok')"
+```
+
+成功标准：
+
+```text
+tracker ok
+```
+
+然后重新运行：
+
+```bash
+python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
+```
+
+如果最终生成下面文件，说明 GVHMR demo 成功：
+
+```text
+outputs/demo/tennis/hmr4d_results.pt
+```

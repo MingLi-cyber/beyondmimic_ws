@@ -2,6 +2,7 @@ from ultralytics import YOLO
 from hmr4d import PROJ_ROOT
 
 import torch
+from contextlib import contextmanager
 import numpy as np
 from tqdm import tqdm
 from collections import defaultdict
@@ -16,10 +17,26 @@ from hmr4d.utils.video_io_utils import get_video_lwh
 from hmr4d.utils.net_utils import moving_average_smooth
 
 
+@contextmanager
+def _torch_load_legacy_checkpoint():
+    original_torch_load = torch.load
+
+    def torch_load_with_legacy_default(*args, **kwargs):
+        kwargs.setdefault("weights_only", False)
+        return original_torch_load(*args, **kwargs)
+
+    torch.load = torch_load_with_legacy_default
+    try:
+        yield
+    finally:
+        torch.load = original_torch_load
+
+
 class Tracker:
     def __init__(self) -> None:
         # https://docs.ultralytics.com/modes/predict/
-        self.yolo = YOLO(PROJ_ROOT / "inputs/checkpoints/yolo/yolov8x.pt")
+        with _torch_load_legacy_checkpoint():
+            self.yolo = YOLO(PROJ_ROOT / "inputs/checkpoints/yolo/yolov8x.pt")
 
     def track(self, video_path):
         track_history = []
