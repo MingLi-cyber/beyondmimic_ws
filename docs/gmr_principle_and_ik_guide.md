@@ -360,6 +360,44 @@ q <- Integrate(q, v, dt)
 
 也就是把这一小步积分进当前机器人姿态。
 
+#### 最简流程图：`task error -> Jacobian -> vel -> qpos`
+
+如果只想抓住最核心的量之间关系，可以看这张最简图：
+
+```text
+human_data
+  -> update_targets()
+  -> 得到每个 FrameTask 的目标 SE(3)
+
+当前机器人配置 q
+  + task 目标
+  -> 计算 task error ξ
+  -> 计算 Jacobian J(q)
+  -> solve_ik(...)
+  -> 得到小步更新 vel
+  -> integrate_inplace(vel, dt)
+  -> 得到新的机器人配置 qpos
+```
+
+也可以压缩成一行：
+
+```text
+target + 当前 q -> error ξ + Jacobian J(q) -> vel -> 积分 -> 新 qpos
+```
+
+这里四个量各自代表：
+
+- `task error ξ`
+  - 当前机器人 frame 和目标 frame 之间还差多少
+- `Jacobian J(q)`
+  - 当前关节动一点，会让目标 frame 怎么变化
+- `vel`
+  - 这一小步应该怎样调整关节
+- `qpos`
+  - 把这一步积分进去之后得到的新姿态
+
+所以 IK 最终要的仍然是姿态 `qpos`，只是中间先经过了“求速度增量再积分”这一步。
+
 #### 为什么要 while 循环多次
 
 ```python
