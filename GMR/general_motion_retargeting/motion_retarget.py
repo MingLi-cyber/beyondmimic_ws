@@ -208,23 +208,35 @@ class GeneralMotionRetargeting:
     def update_targets(self, human_data, offset_to_ground=False):
         # scale human data in local frame
         human_data = self.to_numpy(human_data)
-        human_data = self.scale_human_data(human_data, self.human_root_name, self.human_scale_table)
-        human_data = self.offset_human_data(human_data, self.pos_offsets1, self.rot_offsets1)
-        human_data = self.apply_ground_offset(human_data)
+        human_data = self.scale_human_data(
+            human_data, self.human_root_name, self.human_scale_table
+        )
+
+        human_data_stage1 = self.offset_human_data(
+            human_data, self.pos_offsets1, self.rot_offsets1
+        )
+        human_data_stage1 = self.apply_ground_offset(human_data_stage1)
         if offset_to_ground:
-            human_data = self.offset_human_data_to_ground(human_data)
-        self.scaled_human_data = human_data
+            human_data_stage1 = self.offset_human_data_to_ground(human_data_stage1)
+        self.scaled_human_data = human_data_stage1
+
+        human_data_stage2 = self.offset_human_data(
+            human_data, self.pos_offsets2, self.rot_offsets2
+        )
+        human_data_stage2 = self.apply_ground_offset(human_data_stage2)
+        if offset_to_ground:
+            human_data_stage2 = self.offset_human_data_to_ground(human_data_stage2)
 
         if self.use_ik_match_table1:
             for body_name in self.human_body_to_task1.keys():
                 task = self.human_body_to_task1[body_name]
-                pos, rot = human_data[body_name]
+                pos, rot = human_data_stage1[body_name]
                 task.set_target(mink.SE3.from_rotation_and_translation(mink.SO3(rot), pos))
         
         if self.use_ik_match_table2:
             for body_name in self.human_body_to_task2.keys():
                 task = self.human_body_to_task2[body_name]
-                pos, rot = human_data[body_name]
+                pos, rot = human_data_stage2[body_name]
                 task.set_target(mink.SE3.from_rotation_and_translation(mink.SO3(rot), pos))
             
             
