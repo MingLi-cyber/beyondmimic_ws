@@ -10,7 +10,7 @@
 
 本文默认当前工作区为：
 
-`/Users/hanah/Desktop/Code/beyondmimic_ws`
+`/home/dex/beyondmimic_ws`
 
 当前主线主要关注：
 
@@ -20,8 +20,8 @@
 
 补充说明：
 
-- BVH 调参流程可参考 [bvh_gmr_alignment_playbook.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/bvh_gmr_alignment_playbook.md)
-- GMR 安装可参考 [gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+- BVH 调参流程可参考 [bvh_gmr_alignment_playbook.md](/home/dex/beyondmimic_ws/docs/bvh_gmr_alignment_playbook.md)
+- GMR 安装可参考 [gmr_installation_and_pico.md](/home/dex/beyondmimic_ws/docs/gmr_installation_and_pico.md)
 
 ## 2. 先用一句话理解 GMR
 
@@ -94,7 +94,7 @@ sum_i w_pos_i * || p_i(q) - p_i* ||^2
 
 在当前实现里，这些核心逻辑在：
 
-- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L231)
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L231)
 
 ### 3.3 GMR 不是直接用原始人体数据
 
@@ -112,8 +112,8 @@ sum_i w_pos_i * || p_i(q) - p_i* ||^2
 
 这些预处理对应代码：
 
-- 缩放： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L311)
-- 偏移： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L336)
+- 缩放： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L311)
+- 偏移： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L336)
 
 ## 4. 当前实现里的数据流
 
@@ -147,7 +147,7 @@ GMR 内部把每一帧人体动作理解成：
 
 在代码里，`retarget()` 返回的是机器人 `qpos`：
 
-- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L277)
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L277)
 
 ## 5. 当前工程里的实际操作流程
 
@@ -179,16 +179,262 @@ GMR 内部把每一帧人体动作理解成：
 
 对应代码：
 
-- 加载配置： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L59)
-- 建任务： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L149)
-- 更新目标： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L208)
-- 执行求解： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L231)
+- 加载配置： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L59)
+- 建任务： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L149)
+- 更新目标： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L208)
+- 执行求解： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L231)
+
+### 5.2.1 `update_targets()` 现在到底在做什么
+
+当前代码入口是：
+
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py)
+
+`update_targets()` 的作用不是直接求解 IK，而是：
+
+- 把这一帧人体动作先处理成“机器人要追的目标位姿”
+- 然后把这些目标写进 `mink.FrameTask`
+
+按执行顺序看，它做了 4 层处理。
+
+#### 第 1 步：把输入统一成 numpy
+
+```python
+human_data = self.to_numpy(human_data)
+```
+
+作用：
+
+- 把每个 body 的 `position` 和 `quaternion` 统一转成 `numpy.ndarray`
+- 这样后面才能稳定做缩放、旋转和矩阵运算
+
+这一步没有改变几何含义，只是做数据标准化。
+
+#### 第 2 步：按 `human_scale_table` 做局部骨段缩放
+
+```python
+human_data = self.scale_human_data(
+    human_data, self.human_root_name, self.human_scale_table
+)
+```
+
+这里最关键的是：
+
+- 不是把整个人体所有点统一乘一个数
+- 而是先以 `human_root_name` 为参考，计算每个 body 相对 root 的局部位移，再按 body 自己的缩放因子缩放
+
+可以近似写成：
+
+```text
+p_root' = s_root * p_root
+p_i' = p_root' + s_i * (p_i - p_root)
+q_i' = q_i
+```
+
+其中：
+
+- `p_i` 是人体某个 body 的世界坐标位置
+- `s_i` 是 `human_scale_table[body_name]`
+- `q_i` 是这个 body 的旋转，缩放步骤里不改旋转
+
+它的目的，是把人体骨段长度近似改成更接近机器人结构的长度比例。
+
+#### 第 3 步：生成一套共享 target
+
+这里要特别注意当前官方实现的真实行为。
+
+```python
+human_data = self.offset_human_data(human_data, self.pos_offsets1, self.rot_offsets1)
+```
+
+也就是说，当前官方代码里：
+
+- 只用 `pos_offsets1 / rot_offsets1` 处理人体目标
+- 处理完后得到唯一的一套 `human_data`
+- 这同一套目标会同时喂给 `tasks1` 和 `tasks2`
+
+因此在官方实现中：
+
+- `ik_match_table2` 确实会参与第二轮求解
+- 但 `ik_match_table2` 里的 `pos_offset / rot_offset` 并不会单独生成第二套 target
+
+换句话说，官方代码的两阶段 IK 是：
+
+- 两轮 task / 两轮权重
+- 一套共享 target
+
+`offset_human_data()` 里做了两件事：
+
+1. 先对 body 旋转叠加 `rot_offset`
+2. 再把 `pos_offset` 当成 body 局部坐标系里的偏移，旋转到世界系后加到位置上
+
+可以近似理解成：
+
+```text
+q_i^target = q_i * q_offset
+p_i^target = p_i + R(q_i^target) * Δp_local
+```
+
+其中：
+
+- `Δp_local` 就是 `pos_offset`
+- `R(q_i^target)` 表示目标 body 当前朝向对应的旋转矩阵
+
+所以 `pos_offset` 不是世界坐标里的直接平移，而是：
+
+- “在这个 body 自己的局部坐标系里，往前/往侧/往上偏一点”
+
+这也是为什么调 `pos_offset` 时，看起来像是在改“局部抓取点”。
+
+#### 第 4 步：应用地面偏移，并写入两轮 task
+
+```python
+human_data = self.apply_ground_offset(human_data)
+...
+if offset_to_ground:
+    human_data = self.offset_human_data_to_ground(human_data)
+```
+
+这里有两层：
+
+- `apply_ground_offset()`：减去 `self.ground_offset`
+- `offset_human_data_to_ground()`：如果开启，就把整帧动作整体抬到地面上方一点
+
+然后才真正写入 task：
+
+```python
+task.set_target(mink.SE3.from_rotation_and_translation(mink.SO3(rot), pos))
+```
+
+意思是：
+
+- 每个 `FrameTask` 都会拿到一个 SE(3) 目标
+- 这个目标包含位置 `pos` 和旋转 `rot`
+
+所以 `update_targets()` 的结果可以一句话总结成：
+
+- 它把原始人体姿态变成一套共享的 SE(3) 目标，再同时写入第一轮和第二轮 task
+
+### 5.2.2 `retarget()` 的数学原理是什么
+
+`retarget()` 的逻辑分两层：
+
+1. 先调用 `update_targets()`，把这一帧的目标准备好
+2. 再按 `table1 -> table2` 两轮差分 IK 依次求解
+
+代码入口在：
+
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py)
+
+#### 第一轮 IK
+
+```python
+vel1 = mink.solve_ik(
+    self.configuration, self.tasks1, dt, self.solver, self.damping, self.ik_limits
+)
+self.configuration.integrate_inplace(vel1, dt)
+```
+
+这里的 `solve_ik()` 不是一次性直接求最终关节角，而是在当前姿态附近求一个“小步长”的关节速度/增量。
+
+可以把它近似理解为一个带阻尼的加权最小二乘问题：
+
+```text
+min_v  Σ_i || W_i (J_i(q) v - ξ_i) ||^2 + λ ||v||^2
+```
+
+其中：
+
+- `q` 是当前机器人关节配置
+- `v` 是这一小步要求出来的关节速度
+- `J_i(q)` 是第 `i` 个 task 对当前配置的雅可比
+- `ξ_i` 是当前 task 的位姿误差
+- `W_i` 由 `position_cost` 和 `orientation_cost` 体现
+- `λ` 对应阻尼，防止奇异位形附近发散
+
+求出 `v` 之后，再做：
+
+```text
+q <- Integrate(q, v, dt)
+```
+
+也就是把这一小步积分进当前机器人姿态。
+
+#### 为什么要 while 循环多次
+
+```python
+while curr_error - next_error > 0.001 and num_iter < self.max_iter:
+```
+
+原因是单次差分 IK 往往只能把误差降一部分。
+
+所以当前实现会：
+
+1. 先求一次
+2. 看误差是否还有明显下降
+3. 如果还能降，就继续迭代
+4. 直到：
+   - 误差下降不到 `0.001`
+   - 或达到 `max_iter`
+
+这本质上是：
+
+- 在同一帧内做局部迭代优化
+- 不是跨帧滤波
+
+#### 第二轮 IK 在数学上意味着什么
+
+第二轮并不是把机器人重置回原始姿态再求一次。
+
+它是：
+
+1. 先保留第一轮求解后的当前机器人配置
+2. 再拿同一套共享 target 和 `tasks2`
+3. 从这个新起点继续做一次差分 IK
+
+也就是：
+
+```text
+q0 --(table1 solve)--> q1 --(table2 solve)--> q2
+```
+
+因此第二轮更像：
+
+- refinement
+- 局部修正
+- 在第一轮已经基本对齐的前提下，再按第二套任务权重把姿态往另一种偏好方向拉
+
+这也是为什么两张表适合做：
+
+- 第一轮主对齐
+- 第二轮手臂/末端/姿态精修
+
+### 5.2.3 这段代码和 `ik_match_table` 的关系
+
+把 `update_targets()` 和 `retarget()` 合起来看，每个 `ik_match_table` 条目实际上定义了 3 件事：
+
+1. 追谁
+   - `human_body_name`
+2. 怎么构造共享目标
+   - 在当前官方实现里，实际生效的是 `table1` 的 `pos_offset` 和 `rot_offset`
+3. 追多重
+   - `position_cost`
+   - `orientation_cost`
+
+因此：
+
+- 改 `rot_offset`，本质上是在改目标局部坐标系
+- 改 `pos_offset`，本质上是在改这个 body 的局部参考点
+- 改权重，才是在改优化器“更在乎谁”
+- 在当前官方实现里，如果你只改 `table2` 的 offset，运行效果通常不会像改 `table2` 权重那样直接生效
+
+这三类参数在数学上作用于不同层级，不应混成一回事。
 
 ### 5.3 当前 L1 主线用的是哪个配置
 
 当前主线配置文件是：
 
-- [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
+- [smplx_to_l1.json](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
 
 在这个文件里：
 
@@ -293,7 +539,7 @@ ratio = actual_human_height / human_height_assumption
 
 对应代码：
 
-- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L76)
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L76)
 
 ### 7.5 `use_ik_match_table1`
 
@@ -340,7 +586,7 @@ ratio = actual_human_height / human_height_assumption
 
 对应代码：
 
-- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L311)
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L311)
 
 直观理解：
 
@@ -428,7 +674,7 @@ ratio = actual_human_height / human_height_assumption
 
 对应代码：
 
-- [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L342)
+- [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L342)
 
 这意味着：
 
@@ -515,8 +761,8 @@ ratio = actual_human_height / human_height_assumption
 
 对应代码：
 
-- 第一轮： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L235)
-- 第二轮： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L255)
+- 第一轮： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L235)
+- 第二轮： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py#L255)
 
 所以更准确的理解应该是：
 
@@ -544,7 +790,7 @@ ratio = actual_human_height / human_height_assumption
 
 配置文件：
 
-- [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
+- [smplx_to_l1.json](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
 
 ### 11.1 `torso_base_link -> pelvis`
 
@@ -743,10 +989,10 @@ GVHMR -> GMR -> CSV -> NPZ
 推荐的第一帧调参命令如下：
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws/GMR
+cd /home/dex/beyondmimic_ws/GMR
 
 /opt/anaconda3/bin/conda run -n gmr mjpython scripts/gvhmr_to_robot.py \
-  --gvhmr_pred_file /Users/hanah/Desktop/Code/beyondmimic_ws/GVHMR/outputs/demo/tennis/hmr4d_results.pt \
+  --gvhmr_pred_file /home/dex/beyondmimic_ws/GVHMR/outputs/demo/tennis/hmr4d_results.pt \
   --robot l1 \
   --motion_frame_scale 0.35 \
   --show_target_names \
@@ -837,7 +1083,7 @@ GMR 是：
 
 ## 16. 相关文件入口
 
-- GMR 主实现： [motion_retarget.py](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py)
-- L1 主 IK 配置： [smplx_to_l1.json](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
-- GMR 官方配置说明补充： [DOC.md](/Users/hanah/Desktop/Code/beyondmimic_ws/GMR/DOC.md)
-- BVH 对齐调参流程： [bvh_gmr_alignment_playbook.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/bvh_gmr_alignment_playbook.md)
+- GMR 主实现： [motion_retarget.py](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/motion_retarget.py)
+- L1 主 IK 配置： [smplx_to_l1.json](/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/smplx_to_l1.json)
+- GMR 官方配置说明补充： [DOC.md](/home/dex/beyondmimic_ws/GMR/DOC.md)
+- BVH 对齐调参流程： [bvh_gmr_alignment_playbook.md](/home/dex/beyondmimic_ws/docs/bvh_gmr_alignment_playbook.md)
