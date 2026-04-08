@@ -8,7 +8,7 @@
 
 本文默认当前使用的工作区已经重命名为：
 
-`/Users/hanah/Desktop/Code/beyondmimic_ws`
+`/home/dex/beyondmimic_ws`
 
 说明：
 
@@ -18,16 +18,16 @@
 
 相关补充文档：
 
-- [docs/gvhmr_installation.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation.md)
-- [docs/gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
-- [docs/gmr_principle_and_ik_guide.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_principle_and_ik_guide.md)
-- [docs/l1_ik_config_line_by_line.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/l1_ik_config_line_by_line.md)
-- [docs/git_sync_and_large_files.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/git_sync_and_large_files.md)
-- [docs/problem_log.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/problem_log.md)
+- [docs/gvhmr_installation.md](/home/dex/beyondmimic_ws/docs/gvhmr_installation.md)
+- [docs/gmr_installation_and_pico.md](/home/dex/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+- [docs/gmr_principle_and_ik_guide.md](/home/dex/beyondmimic_ws/docs/gmr_principle_and_ik_guide.md)
+- [docs/l1_ik_config_line_by_line.md](/home/dex/beyondmimic_ws/docs/l1_ik_config_line_by_line.md)
+- [docs/git_sync_and_large_files.md](/home/dex/beyondmimic_ws/docs/git_sync_and_large_files.md)
+- [docs/problem_log.md](/home/dex/beyondmimic_ws/docs/problem_log.md)
 
 ## 0. 先进入正确目录再运行命令
 
-这个工作区由三个独立子项目组成，很多脚本路径都是相对于各自子项目根目录写的。不要在 `~/beyondmimic_ws` 顶层直接运行子项目脚本。
+这个工作区由三个独立子项目组成，很多脚本路径都是相对于各自子项目根目录写的。不要在 `/home/dex/beyondmimic_ws` 顶层直接运行子项目脚本。
 
 最常用入口如下：
 
@@ -64,7 +64,7 @@ python scripts/csv_to_npz.py \
 python: can't open file '/home/dex/beyondmimic_ws/tools/demo/demo.py': [Errno 2] No such file or directory
 ```
 
-原因通常是还停在 `~/beyondmimic_ws` 顶层。正确做法是先执行：
+原因通常是还停在 `/home/dex/beyondmimic_ws` 顶层。正确做法是先执行：
 
 ```bash
 cd /home/dex/beyondmimic_ws/GVHMR
@@ -519,7 +519,7 @@ pip install -e .
 
 单独的安装说明见：
 
-- [docs/gvhmr_installation.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gvhmr_installation.md)
+- [docs/gvhmr_installation.md](/home/dex/beyondmimic_ws/docs/gvhmr_installation.md)
 
 ### 7.2 GMR 环境
 
@@ -529,7 +529,7 @@ pip install -e .
 conda create -n gmr python=3.10 -y
 conda activate gmr
 
-cd ~/beyondmimic_ws/GMR
+cd /home/dex/beyondmimic_ws/GMR
 python -m pip install --upgrade pip setuptools wheel
 python -m pip install -e .
 conda install -c conda-forge libstdcxx-ng -y
@@ -537,8 +537,8 @@ conda install -c conda-forge libstdcxx-ng -y
 
 说明：
 
-- 安装目录必须是 `~/beyondmimic_ws/GMR`
-- 不要在 `~/beyondmimic_ws` 顶层直接执行 `pip install -e .`
+- 安装目录必须是 `/home/dex/beyondmimic_ws/GMR`
+- 不要在 `/home/dex/beyondmimic_ws` 顶层直接执行 `pip install -e .`
 - 顶层工作区不是单独的 Python 包，直接安装会报：
 
 ```text
@@ -549,7 +549,7 @@ does not appear to be a Python project: neither 'setup.py' nor 'pyproject.toml' 
 
 单独的安装说明和 PICO 备用方案见：
 
-- [docs/gmr_installation_and_pico.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/gmr_installation_and_pico.md)
+- [docs/gmr_installation_and_pico.md](/home/dex/beyondmimic_ws/docs/gmr_installation_and_pico.md)
 
 ### 7.3 Isaac Lab / whole_body_tracking 环境
 
@@ -562,7 +562,7 @@ does not appear to be a Python project: neither 'setup.py' nor 'pyproject.toml' 
 然后在 `whole_body_tracking` 对应环境里安装扩展：
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking
+cd /home/dex/beyondmimic_ws/whole_body_tracking
 python -m pip install -e source/whole_body_tracking
 ```
 
@@ -573,7 +573,7 @@ python -m pip install -e source/whole_body_tracking
 ### 8.1 进入工作区
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws
+cd /home/dex/beyondmimic_ws
 ```
 
 ### 8.2 用 GVHMR 处理视频
@@ -599,7 +599,7 @@ python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
 进入 GMR：
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws/GMR
+cd /home/dex/beyondmimic_ws/GMR
 ```
 
 运行：
@@ -646,7 +646,7 @@ motions/L1/csv/example.csv
 进入 whole_body_tracking：
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking
+cd /home/dex/beyondmimic_ws/whole_body_tracking
 ```
 
 运行：
@@ -654,7 +654,7 @@ cd /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking
 ```bash
 python scripts/csv_to_npz.py \
   --robot l1 \
-  --input_file /Users/hanah/Desktop/Code/beyondmimic_ws/GMR/motions/L1/csv/example.csv \
+  --input_file /home/dex/beyondmimic_ws/GMR/motions/L1/csv/example.csv \
   --input_fps 30 \
   --output_name example \
   --headless
@@ -676,8 +676,8 @@ python scripts/csv_to_npz.py \
 建议复制到固定位置，便于训练和播放时直接复用：
 
 ```bash
-mkdir -p /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking/motions
-cp /tmp/example.npz /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking/motions/example.npz
+mkdir -p /home/dex/beyondmimic_ws/whole_body_tracking/motions
+cp /tmp/example.npz /home/dex/beyondmimic_ws/whole_body_tracking/motions/example.npz
 ```
 
 ### 8.6 先回放 NPZ 检查动作
@@ -687,7 +687,7 @@ cp /tmp/example.npz /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking
 ```bash
 python scripts/replay_npz.py \
   --robot l1 \
-  --motion_file /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking/motions/example.npz
+  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/example.npz
 ```
 
 方式二：从 WandB Registry 拉取再回放
@@ -727,7 +727,7 @@ python scripts/replay_npz.py \
 ```bash
 python scripts/rsl_rl/train.py \
   --task Tracking-Flat-L1-v0 \
-  --motion_file /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking/motions/example.npz \
+  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/example.npz \
   --headless \
   --logger wandb \
   --log_project_name L1_Tracking \
@@ -797,7 +797,7 @@ python scripts/rsl_rl/play.py \
   --num_envs 1 \
   --load_run 2026-04-03_12-34-56_example_v1 \
   --checkpoint 5000 \
-  --motion_file /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking/motions/example.npz
+  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/example.npz
 ```
 
 说明：
@@ -937,7 +937,7 @@ python tools/demo/demo.py --video=/path/to/video.mp4 -s
 ### 13.2 GMR 重定向
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws/GMR
+cd /home/dex/beyondmimic_ws/GMR
 python scripts/gvhmr_to_robot.py \
   --gvhmr_pred_file ../GVHMR/outputs/demo/tennis/hmr4d_results.pt \
   --robot l1 \
@@ -949,10 +949,10 @@ python3 scripts/batch_gmr_pkl_to_csv.py --folder motions/L1
 ### 13.3 BeyondMimic 预处理与回放
 
 ```bash
-cd /Users/hanah/Desktop/Code/beyondmimic_ws/whole_body_tracking
+cd /home/dex/beyondmimic_ws/whole_body_tracking
 python scripts/csv_to_npz.py \
   --robot l1 \
-  --input_file /Users/hanah/Desktop/Code/beyondmimic_ws/GMR/motions/L1/csv/example.csv \
+  --input_file /home/dex/beyondmimic_ws/GMR/motions/L1/csv/example.csv \
   --input_fps 30 \
   --output_name example \
   --headless
@@ -1055,7 +1055,7 @@ git commit -m "Update docs or code"
 git push bm main
 
 # 仿真机同步代码
-cd ~/beyondmimic_ws
+cd /home/dex/beyondmimic_ws
 git pull bm main
 ```
 
@@ -1068,4 +1068,4 @@ git commit -m "Stop tracking local large files"
 
 详细说明见：
 
-- [docs/git_sync_and_large_files.md](/Users/hanah/Desktop/Code/beyondmimic_ws/docs/git_sync_and_large_files.md)
+- [docs/git_sync_and_large_files.md](/home/dex/beyondmimic_ws/docs/git_sync_and_large_files.md)
