@@ -753,6 +753,59 @@ python scripts/rsl_rl/train.py \
 - 多个 `model_XXXX.pt` checkpoint
 - 对应参数快照
 
+### 8.7.1 训练日志具体落在哪个目录
+
+这个工程的训练日志目录不是随机的，而是由训练脚本固定生成的：
+
+- 日志根目录：
+  - `/home/dex/beyondmimic_ws/whole_body_tracking/logs/rsl_rl/<experiment_name>/`
+- L1 默认 `experiment_name`：
+  - `l1_flat`
+- 所以 L1 训练日志默认落在：
+  - `/home/dex/beyondmimic_ws/whole_body_tracking/logs/rsl_rl/l1_flat/`
+
+每次运行会在这个目录下再创建一个子目录，命名规则是：
+
+```text
+YYYY-MM-DD_HH-MM-SS_<run_name>
+```
+
+例如：
+
+```text
+/home/dex/beyondmimic_ws/whole_body_tracking/logs/rsl_rl/l1_flat/2026-04-03_12-34-56_example_v1
+```
+
+这个 run 目录里通常会有：
+
+- `model_*.pt`
+  - 训练 checkpoint
+- `params/env.yaml`
+  - 环境配置快照
+- `params/agent.yaml`
+  - PPO/训练配置快照
+- `videos/train/`
+  - 训练录像，只有开启录屏时才会生成
+
+如果你用了 `--logger wandb`，除了上面的本地目录外，还会额外生成：
+
+- `/home/dex/beyondmimic_ws/whole_body_tracking/wandb/`
+  - WandB 的本地缓存和同步文件
+
+快速查看最新一次训练目录：
+
+```bash
+cd /home/dex/beyondmimic_ws/whole_body_tracking
+find logs/rsl_rl/l1_flat -maxdepth 1 -mindepth 1 -type d | sort | tail
+```
+
+快速查看某次训练里有哪些产物：
+
+```bash
+cd /home/dex/beyondmimic_ws/whole_body_tracking
+find logs/rsl_rl/l1_flat/2026-04-03_12-34-56_example_v1 -maxdepth 2 -type f | sort
+```
+
 ### 训练命令里每个关键参数的意义
 
 - `--task Tracking-Flat-L1-v0`

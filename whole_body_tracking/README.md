@@ -111,6 +111,24 @@ python scripts/rsl_rl/train.py --task=Tracking-Flat-{G1|L1}-v0 \
 --headless --logger wandb --log_project_name {project_name} --run_name {run_name}
 ```
 
+- Where training logs are written:
+  - Relative to this repository:
+    - `logs/rsl_rl/<experiment_name>/`
+  - For L1, the default `experiment_name` is:
+    - `l1_flat`
+  - So the default L1 training log root is:
+    - `logs/rsl_rl/l1_flat/`
+  - Each run creates a subdirectory named:
+    - `YYYY-MM-DD_HH-MM-SS_<run_name>`
+  - Typical files inside one run directory:
+    - `model_*.pt`
+    - `params/env.yaml`
+    - `params/agent.yaml`
+    - `videos/train/` when video recording is enabled
+
+- On this machine, the full L1 log path is:
+  - `/home/dex/beyondmimic_ws/whole_body_tracking/logs/rsl_rl/l1_flat/`
+
 ### Policy Evaluation
 
 - Play the trained policy by the following command:
