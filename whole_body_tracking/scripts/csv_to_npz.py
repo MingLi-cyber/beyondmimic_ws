@@ -3,6 +3,7 @@
 """Launch Isaac Sim Simulator first."""
 
 import argparse
+from pathlib import Path
 import numpy as np
 import os
 import torch
@@ -12,7 +13,7 @@ from isaaclab.app import AppLauncher
 # add argparse arguments
 parser = argparse.ArgumentParser(description="Replay motion from csv file and output to npz file.")
 parser.add_argument("--input_file", type=str, required=True, help="The path to the input motion csv file.")
-parser.add_argument("--robot", type=str, default="g1", choices=("g1", "l1"), help="Robot motion format to replay.")
+parser.add_argument("--robot", type=str, default="g1", choices=("g1", "l1", "pm01"), help="Robot motion format to replay.")
 parser.add_argument("--input_fps", type=int, default=30, help="The fps of the input motion.")
 parser.add_argument("--frame_range", nargs=2, type=int, metavar=("START", "END"), help="frame range: START END")
 parser.add_argument("--output_name", type=str, required=True, help="The name of the motion npz file.")
@@ -38,6 +39,7 @@ from isaaclab.utils.math import axis_angle_from_quat, quat_conjugate, quat_mul, 
 from whole_body_tracking.robots.registry import get_robot_tracking_spec
 
 ROBOT_SPEC = get_robot_tracking_spec(args_cli.robot)
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "motions"
 
 @configclass
 class ReplayMotionsSceneCfg(InteractiveSceneCfg):
@@ -111,6 +113,7 @@ def get_correction_quat(roll, pitch, device):
     q = torch.tensor([cr*cp*cy + sr*sp*sy, sr*cp*cy - cr*sp*sy, cr*sp*cy + sr*cp*sy, cr*cp*sy - sr*sp*cy], device=device)
     return q.unsqueeze(0)
 
+
 def run_simulator(sim, scene, joint_names):
     motion = MotionLoader(args_cli.input_file, args_cli.input_fps, args_cli.output_fps, sim.device, args_cli.frame_range)
     robot = scene["robot"]
@@ -160,7 +163,8 @@ def run_simulator(sim, scene, joint_names):
                 file_saved = True
                 for k in log: 
                     if isinstance(log[k], list): log[k] = np.stack(log[k])
-                save_path = f"/tmp/{args_cli.output_name}.npz"
+                OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+                save_path = OUTPUT_DIR / f"{args_cli.output_name}.npz"
                 np.savez(save_path, **log)
                 print(f"[INFO]: Local file saved to: {save_path}")
             current_idx = 0

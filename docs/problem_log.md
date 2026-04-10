@@ -477,3 +477,163 @@ python tools/demo/demo.py --video=docs/example_video/tennis.mp4 -s
 ```text
 outputs/demo/tennis/hmr4d_results.pt
 ```
+
+## 记录 06：PM01 训练与新版 `rsl_rl` 接口兼容问题
+
+### 问题 1：`Tracking-Flat-PM01-v0` 启动训练时，报 `KeyError: 'class_name'`
+
+触发命令：
+
+```bash
+cd /home/dex/beyondmimic_ws/whole_body_tracking
+conda activate env_isaaclab
+
+timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
+  --task Tracking-Flat-PM01-v0 \
+  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/walk_pm01.npz \
+  --num_envs 64 \
+  --max_iterations 5 \
+  --headless
+```
+
+报错现象：
+
+```text
+KeyError: 'class_name'
+```
+
+结论：
+
+- 根因不是 `PM01 npz` 动作文件损坏
+- 根因不是 `PM01` 环境注册失败
+- 根因是当前 `whole_body_tracking` 里仍在使用旧版 `policy` 配置写法，而本机 `env_isaaclab` 中的 `rsl_rl` 已经按新版 `actor/critic` schema 取配置
+
+定位结果：
+
+- 旧配置来自各任务的 `rsl_rl_ppo_cfg.py`，例如：
+  - `whole_body_tracking/source/whole_body_tracking/whole_body_tracking/tasks/tracking/config/pm01/agents/rsl_rl_ppo_cfg.py`
+- 训练入口在：
+  - `whole_body_tracking/scripts/rsl_rl/train.py`
+- CLI 配置更新在：
+  - `whole_body_tracking/scripts/rsl_rl/cli_args.py`
+- 当前训练流程会把 `agent_cfg.to_dict()` 直接交给新版 `rsl_rl`
+- 新版 `rsl_rl` 在构造 PPO 时会读取：
+
+```text
+cfg["actor"]["class_name"]
+cfg["critic"]["class_name"]
+```
+
+- 但旧配置只有 `policy`，没有 `actor/critic`，因此触发 `KeyError: 'class_name'`
+
+解决方案：
+
+- 在 `whole_body_tracking/scripts/rsl_rl/cli_args.py` 中增加兼容逻辑
+- 在 CLI 更新完成后，自动调用 Isaac Lab 提供的 deprecated config 迁移逻辑
+- 把旧版 `policy` 配置自动转换成新版 `actor/critic`
+- 同时补上默认的：
+
+```python
+obs_groups = {"actor": ["policy"], "critic": ["critic"]}
+```
+
+修复后效果：
+
+- `train.py`
+- `play.py`
+- `export.py`
+
+都会通过同一条配置兼容逻辑，避免分别报错
+
+### 问题 2：修复 `class_name` 后，训练在保存第一个模型时又报 `AttributeError: 'MotionOnPolicyRunner' object has no attribute 'logger_type'`
+
+报错现象：
+
+```text
+AttributeError: 'MotionOnPolicyRunner' object has no attribute 'logger_type'
+```
+
+结论：
+
+- 根因不是训练本身没跑起来
+- 根因是训练已经进入第 0 个 iteration，并在保存 checkpoint 时触发了自定义 runner 的旧接口兼容问题
+
+定位结果：
+
+- 自定义 runner 文件在：
+  - `whole_body_tracking/source/whole_body_tracking/whole_body_tracking/utils/my_on_policy_runner.py`
+- 当前文件仍按旧版 `rsl_rl` 接口使用：
+
+```python
+self.logger_type
+self.alg.policy
+self.obs_normalizer
+```
+
+- 但新版 `rsl_rl` 的 logger 信息在：
+
+```python
+self.logger.logger_type
+```
+
+- 导出时也更适合通过 `self.alg.get_policy()` 获取当前 policy
+
+解决方案：
+
+- 在 `my_on_policy_runner.py` 中补充新版兼容访问方式
+- 通过辅助函数统一获取：
+  - logger 类型
+  - 导出用 policy
+  - actor normalizer
+- 只有当 logger 实际为 `wandb` 且 `wandb.run` 存在时，才执行 ONNX 导出和 artifact 关联逻辑
+
+### 问题 3：修复后如何验证训练链路已经打通
+
+验证方法 1：短训练 smoke test
+
+```bash
+timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
+  --task Tracking-Flat-PM01-v0 \
+  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/walk_pm01.npz \
+  --num_envs 64 \
+  --max_iterations 5 \
+  --headless
+```
+
+验证结果：
+
+- 命令成功跑完 `5/5` iteration
+- 训练过程可以正常打印 reward / termination / motion metrics
+- 进程以退出码 `0` 正常结束
+
+验证方法 2：更短的一轮回归检查
+
+```bash
+timeout 120s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
+  --task Tracking-Flat-PM01-v0 \
+  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/walk_pm01.npz \
+  --num_envs 64 \
+  --max_iterations 1 \
+  --headless
+```
+
+验证结果：
+
+- 单轮训练可以正常完成
+- 不再出现：
+  - `KeyError: 'class_name'`
+  - `AttributeError: 'MotionOnPolicyRunner' object has no attribute 'logger_type'`
+
+### 问题 4：这次问题是否影响主流程
+
+结论：
+
+- 会影响 `PM01` 训练主流程
+- 不修复时，`train.py` 无法正常完成 smoke test
+- 修复后，`PM01` 本地 `motion_file` 训练链路已可正常运行
+
+补充说明：
+
+- 控制台里仍可能看到 `policy` deprecated warning，这是旧配置风格的提示，不再阻塞训练
+- 控制台里仍可能看到部分 `Isaac Sim / URDF` 警告，这些在当前验证中未阻塞训练完成
+- 如果后续要进一步清理 warning，可以把各机器人 PPO 配置从旧版 `policy` 写法升级为新版原生 `actor/critic` 写法

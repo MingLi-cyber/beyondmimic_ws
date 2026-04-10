@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import inspect
+from dataclasses import MISSING
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -54,6 +56,18 @@ def parse_rsl_rl_cfg(task_name: str, args_cli: argparse.Namespace) -> RslRlOnPol
     return rslrl_cfg
 
 
+def _detect_rsl_rl_compat_version() -> str:
+    """Infer the installed rsl-rl config boundary from the runtime API surface."""
+    from rsl_rl.models import MLPModel
+
+    mlp_init_params = inspect.signature(MLPModel.__init__).parameters
+    if "distribution_cfg" in mlp_init_params:
+        return "5.0.0"
+    if "obs_groups" in mlp_init_params:
+        return "4.0.0"
+    return "3.0.0"
+
+
 def update_rsl_rl_cfg(agent_cfg: RslRlOnPolicyRunnerCfg, args_cli: argparse.Namespace):
     """Update configuration for RSL-RL agent based on inputs.
 
@@ -81,5 +95,13 @@ def update_rsl_rl_cfg(agent_cfg: RslRlOnPolicyRunnerCfg, args_cli: argparse.Name
     if agent_cfg.logger in {"wandb", "neptune"} and args_cli.log_project_name:
         agent_cfg.wandb_project = args_cli.log_project_name
         agent_cfg.neptune_project = args_cli.log_project_name
+
+    # Bridge Isaac Lab's deprecated `policy` config into the actor/critic schema
+    # expected by newer rsl-rl releases.
+    from isaaclab_rl.rsl_rl.utils import handle_deprecated_rsl_rl_cfg
+
+    agent_cfg = handle_deprecated_rsl_rl_cfg(agent_cfg, _detect_rsl_rl_compat_version())
+    if getattr(agent_cfg, "obs_groups", MISSING) is MISSING or agent_cfg.obs_groups == {}:
+        agent_cfg.obs_groups = {"actor": ["policy"], "critic": ["critic"]}
 
     return agent_cfg

@@ -86,7 +86,7 @@ Note: The reference motion should be retargeted and use generalized coordinates 
   acceleration) via forward kinematics,
 
 ```bash
-python scripts/csv_to_npz.py --robot {g1|l1} --input_file {motion_name}.csv --input_fps 30 --output_name {motion_name} --headless
+python scripts/csv_to_npz.py --robot {g1|l1|pm01} --input_file {motion_name}.csv --input_fps 30 --output_name {motion_name} --headless
 ```
 
 This will automatically upload the processed motion file to the WandB registry with output name {motion_name}.
@@ -94,7 +94,7 @@ This will automatically upload the processed motion file to the WandB registry w
 - Test if the WandB registry works properly by replaying the motion in Isaac Sim:
 
 ```bash
-python scripts/replay_npz.py --robot {g1|l1} --registry_name={your-organization}-org/wandb-registry-motions/{motion_name}
+python scripts/replay_npz.py --robot {g1|l1|pm01} --registry_name={your-organization}-org/wandb-registry-motions/{motion_name}
 ```
 
 - Debugging
@@ -106,7 +106,7 @@ python scripts/replay_npz.py --robot {g1|l1} --registry_name={your-organization}
 - Train policy by the following command:
 
 ```bash
-python scripts/rsl_rl/train.py --task=Tracking-Flat-{G1|L1}-v0 \
+python scripts/rsl_rl/train.py --task=Tracking-Flat-{G1|L1|PM01}-v0 \
 --registry_name {your-organization}-org/wandb-registry-motions/{motion_name} \
 --headless --logger wandb --log_project_name {project_name} --run_name {run_name}
 ```
@@ -114,10 +114,10 @@ python scripts/rsl_rl/train.py --task=Tracking-Flat-{G1|L1}-v0 \
 - Where training logs are written:
   - Relative to this repository:
     - `logs/rsl_rl/<experiment_name>/`
-  - For L1, the default `experiment_name` is:
+  - Default `experiment_name` examples:
+    - `g1_flat`
     - `l1_flat`
-  - So the default L1 training log root is:
-    - `logs/rsl_rl/l1_flat/`
+    - `pm01_flat`
   - Each run creates a subdirectory named:
     - `YYYY-MM-DD_HH-MM-SS_<run_name>`
   - Typical files inside one run directory:
@@ -126,15 +126,15 @@ python scripts/rsl_rl/train.py --task=Tracking-Flat-{G1|L1}-v0 \
     - `params/agent.yaml`
     - `videos/train/` when video recording is enabled
 
-- On this machine, the full L1 log path is:
-  - `/home/dex/beyondmimic_ws/whole_body_tracking/logs/rsl_rl/l1_flat/`
+- On this machine, the full PM01 log path will be:
+  - `/home/dex/beyondmimic_ws/whole_body_tracking/logs/rsl_rl/pm01_flat/`
 
 ### Policy Evaluation
 
 - Play the trained policy by the following command:
 
 ```bash
-python scripts/rsl_rl/play.py --task=Tracking-Flat-{G1|L1}-v0 --num_envs=2 --wandb_path={wandb-run-path}
+python scripts/rsl_rl/play.py --task=Tracking-Flat-{G1|L1|PM01}-v0 --num_envs=2 --wandb_path={wandb-run-path}
 ```
 
 The WandB run path can be located in the run overview. It follows the format {your_organization}/{project_name}/ along

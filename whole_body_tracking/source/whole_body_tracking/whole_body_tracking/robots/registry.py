@@ -16,6 +16,13 @@ from whole_body_tracking.robots.l1 import (
     L1_JOINT_NAMES,
     L1_TRACKED_BODY_NAMES,
 )
+from whole_body_tracking.robots.pm01 import (
+    PM01_ACTION_SCALE,
+    PM01_ANCHOR_BODY_NAME,
+    PM01_CFG,
+    PM01_JOINT_NAMES,
+    PM01_TRACKED_BODY_NAMES,
+)
 
 
 @dataclass(frozen=True)
@@ -44,6 +51,14 @@ ROBOT_TRACKING_SPECS = {
         tracked_body_names=L1_TRACKED_BODY_NAMES,
         anchor_body_name=L1_ANCHOR_BODY_NAME,
         action_scale=L1_ACTION_SCALE,
+    ),
+    "pm01": RobotTrackingSpec(
+        name="pm01",
+        articulation_cfg=PM01_CFG,
+        joint_names=PM01_JOINT_NAMES,
+        tracked_body_names=PM01_TRACKED_BODY_NAMES,
+        anchor_body_name=PM01_ANCHOR_BODY_NAME,
+        action_scale=PM01_ACTION_SCALE,
     ),
 }
 
