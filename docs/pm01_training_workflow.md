@@ -434,7 +434,24 @@ PM01 默认实验目录是：
 
 这部分不是主流程，建议先把本地 `--motion_file` 跑通。
 
-### 12.1 训练时记录到 WandB
+### 12.1 首次配置 WandB
+
+如果你第一次使用 `WandB`，先完成一次基础配置：
+
+1. 打开浏览器访问 `WandB`
+2. 根据页面提示注册或登录
+3. 登录成功后查看自己的 `API key`
+4. 如果首页没有直接显示，可以点击右上角头像，在菜单中查看 `API key`
+5. 在左侧列表点击 `Registry`
+6. 点击右上角 `Create registry`
+7. 新建一个名为 `Motions` 的 registry
+
+注意：
+
+- `Motions` 这里按当前约定使用首字母大写
+- `API key` 后面在命令行里登录 `wandb` 时会用到
+
+### 12.2 训练时记录到 WandB
 
 ```bash
 python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
@@ -446,7 +463,7 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --run_name walk_pm01_v1
 ```
 
-### 12.2 用 registry 替代本地 motion_file
+### 12.3 用 registry 替代本地 motion_file
 
 如果你已经把动作文件上传到了 WandB registry，可以改用：
 
@@ -470,7 +487,7 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
 Artifact ... did not contain motion.npz
 ```
 
-### 12.3 用 WandB run 做回放
+### 12.4 用 WandB run 做回放
 
 如果模型已经上传到了 WandB，可以用：
 

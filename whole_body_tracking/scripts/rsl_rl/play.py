@@ -42,6 +42,7 @@ import gymnasium as gym
 import os
 import pathlib
 import torch
+from types import SimpleNamespace
 
 from rsl_rl.runners import OnPolicyRunner
 
@@ -60,6 +61,20 @@ from isaaclab_tasks.utils.hydra import hydra_task_config
 # Import extensions to set up environment tasks
 import whole_body_tracking.tasks  # noqa: F401
 from whole_body_tracking.utils.exporter import attach_onnx_metadata, export_motion_policy_as_onnx
+
+
+def _get_export_policy(ppo_runner: OnPolicyRunner):
+    policy = ppo_runner.alg.get_policy() if hasattr(ppo_runner.alg, "get_policy") else ppo_runner.alg.policy
+    if hasattr(policy, "actor") or hasattr(policy, "student"):
+        return policy
+
+    export_policy = SimpleNamespace(
+        actor=policy,
+        is_recurrent=getattr(policy, "is_recurrent", False),
+    )
+    if getattr(export_policy, "is_recurrent", False) and hasattr(ppo_runner.alg, "memory_a"):
+        export_policy.memory_a = ppo_runner.alg.memory_a
+    return export_policy
 
 
 def _resolve_wandb_motion_file(wandb_run) -> str | None:
@@ -168,15 +183,20 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     # export policy to onnx/jit
     export_model_dir = os.path.join(os.path.dirname(resume_path), "exported")
+    export_policy = _get_export_policy(ppo_runner)
+    normalizer = getattr(getattr(export_policy, "actor", export_policy), "obs_normalizer", None)
 
-    export_motion_policy_as_onnx(
-        env.unwrapped,
-        ppo_runner.alg.policy,
-        normalizer=None,
-        path=export_model_dir,
-        filename="policy.onnx",
-    )
-    attach_onnx_metadata(env.unwrapped, args_cli.wandb_path if args_cli.wandb_path else "none", export_model_dir)
+    try:
+        export_motion_policy_as_onnx(
+            env.unwrapped,
+            export_policy,
+            normalizer=normalizer,
+            path=export_model_dir,
+            filename="policy.onnx",
+        )
+        attach_onnx_metadata(env.unwrapped, args_cli.wandb_path if args_cli.wandb_path else "none", export_model_dir)
+    except Exception as err:
+        print(f"[WARN]: Failed to export ONNX policy during play: {err}")
     # reset environment
     obs = env.get_observations()
     timestep = 0

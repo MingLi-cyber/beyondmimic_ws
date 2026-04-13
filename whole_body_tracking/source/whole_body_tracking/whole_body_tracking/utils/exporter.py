@@ -31,6 +31,12 @@ def export_motion_policy_as_onnx(
 class _OnnxMotionPolicyExporter(_OnnxPolicyExporter):
     def __init__(self, env: ManagerBasedRLEnv, actor_critic, normalizer=None, verbose=False):
         super().__init__(actor_critic, normalizer, verbose)
+        if hasattr(self.actor, "as_onnx"):
+            self.actor = self.actor.as_onnx(self.verbose)
+        # Newer rsl_rl models export their own observation normalizer internally.
+        if hasattr(self.actor, "get_dummy_inputs") and hasattr(self.actor, "obs_normalizer"):
+            self.normalizer = torch.nn.Identity()
+
         cmd: MotionCommand = env.command_manager.get_term("motion")
 
         self.joint_pos = cmd.motion.joint_pos.to("cpu")
@@ -53,16 +59,33 @@ class _OnnxMotionPolicyExporter(_OnnxPolicyExporter):
             self.body_ang_vel_w[time_step_clamped],
         )
 
+    def _make_dummy_obs(self) -> torch.Tensor:
+        if hasattr(self.actor, "get_dummy_inputs"):
+            dummy_inputs = self.actor.get_dummy_inputs()
+            if len(dummy_inputs) == 0:
+                raise ValueError("Actor ONNX wrapper did not provide dummy inputs.")
+            return dummy_inputs[0]
+        if hasattr(self.actor, "input_size"):
+            return torch.zeros(1, int(self.actor.input_size))
+        if hasattr(self.actor, "obs_dim"):
+            return torch.zeros(1, int(self.actor.obs_dim))
+        if hasattr(self.actor, "mlp") and len(self.actor.mlp) > 0 and hasattr(self.actor.mlp[0], "in_features"):
+            return torch.zeros(1, self.actor.mlp[0].in_features)
+        if hasattr(self.actor, "__getitem__") and hasattr(self.actor[0], "in_features"):
+            return torch.zeros(1, self.actor[0].in_features)
+        raise TypeError(f"Unsupported actor type for ONNX export: {type(self.actor).__name__}")
+
     def export(self, path, filename):
         self.to("cpu")
-        obs = torch.zeros(1, self.actor[0].in_features)
+        self.eval()
+        obs = self._make_dummy_obs().to("cpu")
         time_step = torch.zeros(1, 1)
         torch.onnx.export(
             self,
             (obs, time_step),
             os.path.join(path, filename),
             export_params=True,
-            opset_version=11,
+            opset_version=18,
             verbose=self.verbose,
             input_names=["obs", "time_step"],
             output_names=[

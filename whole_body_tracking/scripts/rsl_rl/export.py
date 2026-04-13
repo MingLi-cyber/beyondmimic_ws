@@ -8,6 +8,7 @@ import os
 import pathlib
 import torch
 import gymnasium as gym
+from types import SimpleNamespace
 
 from isaaclab.app import AppLauncher
 # local imports
@@ -54,6 +55,20 @@ import whole_body_tracking.tasks  # noqa: F401
 from whole_body_tracking.utils.exporter import attach_onnx_metadata, export_motion_policy_as_onnx
 
 
+def _get_export_policy(ppo_runner: OnPolicyRunner):
+    policy = ppo_runner.alg.get_policy() if hasattr(ppo_runner.alg, "get_policy") else ppo_runner.alg.policy
+    if hasattr(policy, "actor") or hasattr(policy, "student"):
+        return policy
+
+    export_policy = SimpleNamespace(
+        actor=policy,
+        is_recurrent=getattr(policy, "is_recurrent", False),
+    )
+    if getattr(export_policy, "is_recurrent", False) and hasattr(ppo_runner.alg, "memory_a"):
+        export_policy.memory_a = ppo_runner.alg.memory_a
+    return export_policy
+
+
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
 def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
     """Export RSL-RL agent to ONNX."""
@@ -92,12 +107,14 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     # This creates a folder named 'exported' inside your run directory
     export_model_dir = os.path.join(os.path.dirname(resume_path), "exported")
     os.makedirs(export_model_dir, exist_ok=True)
+    export_policy = _get_export_policy(ppo_runner)
+    normalizer = getattr(getattr(export_policy, "actor", export_policy), "obs_normalizer", None)
 
     # Call your project's custom export function
     export_motion_policy_as_onnx(
         env.unwrapped,
-        ppo_runner.alg.policy,
-        normalizer=None,
+        export_policy,
+        normalizer=normalizer,
         path=export_model_dir,
         filename="policy.onnx",
     )
