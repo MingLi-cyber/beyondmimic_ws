@@ -173,7 +173,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         agent_cfg.to_dict(),
         log_dir=log_dir,
         device=agent_cfg.device,
-        registry_name=args_cli.registry_name if args_cli.registry_name else env_cfg.commands.motion.motion_file,
+        registry_name=args_cli.registry_name,
     )
     # write git state to logs
     runner.add_git_repo_to_log(__file__)
