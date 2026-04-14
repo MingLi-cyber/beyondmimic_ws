@@ -5,11 +5,11 @@
 
 import os
 import torch
+import copy
 
 import onnx
 
 from isaaclab.envs import ManagerBasedRLEnv
-from isaaclab_rl.rsl_rl.exporter import _OnnxPolicyExporter
 
 from whole_body_tracking.tasks.tracking.mdp import MotionCommand
 
@@ -28,12 +28,19 @@ def export_motion_policy_as_onnx(
     policy_exporter.export(path, filename)
 
 
-class _OnnxMotionPolicyExporter(_OnnxPolicyExporter):
+class _OnnxMotionPolicyExporter(torch.nn.Module):
     def __init__(self, env: ManagerBasedRLEnv, actor_critic, normalizer=None, verbose=False):
-        super().__init__(actor_critic, normalizer, verbose)
+        # Avoid deepcopying the policy actor here: newer rsl_rl policies can contain
+        # tensors that are not deepcopy-compatible (for example, weight-norm internals).
+        self.verbose = verbose
+        self.actor = getattr(actor_critic, "actor", actor_critic)
+        self.normalizer = normalizer if normalizer is not None else torch.nn.Identity()
+        self.is_recurrent = getattr(actor_critic, "is_recurrent", False)
+        self.memory_a = getattr(actor_critic, "memory_a", None)
+        self.memory_c = getattr(actor_critic, "memory_c", None)
+
         if hasattr(self.actor, "as_onnx"):
             self.actor = self.actor.as_onnx(self.verbose)
-        # Newer rsl_rl models export their own observation normalizer internally.
         if hasattr(self.actor, "get_dummy_inputs") and hasattr(self.actor, "obs_normalizer"):
             self.normalizer = torch.nn.Identity()
 

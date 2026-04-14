@@ -35,11 +35,14 @@ class MyOnPolicyRunner(OnPolicyRunner):
         if _get_logger_type(self) == "wandb" and wandb.run is not None:
             policy_path = path.split("model")[0]
             filename = policy_path.split("/")[-2] + ".onnx"
-            policy = _get_export_policy(self)
-            normalizer = getattr(getattr(policy, "actor", policy), "obs_normalizer", None)
-            export_policy_as_onnx(policy, normalizer=normalizer, path=policy_path, filename=filename)
-            attach_onnx_metadata(self.env.unwrapped, wandb.run.name, path=policy_path, filename=filename)
-            wandb.save(policy_path + filename, base_path=os.path.dirname(policy_path))
+            try:
+                policy = _get_export_policy(self)
+                normalizer = getattr(getattr(policy, "actor", policy), "obs_normalizer", None)
+                export_policy_as_onnx(policy, normalizer=normalizer, path=policy_path, filename=filename)
+                attach_onnx_metadata(self.env.unwrapped, wandb.run.name, path=policy_path, filename=filename)
+                wandb.save(policy_path + filename, base_path=os.path.dirname(policy_path))
+            except Exception as exc:
+                print(f"[WARN] ONNX export skipped after checkpoint save: {exc}")
 
 
 class MotionOnPolicyRunner(OnPolicyRunner):
@@ -55,17 +58,20 @@ class MotionOnPolicyRunner(OnPolicyRunner):
         if _get_logger_type(self) == "wandb" and wandb.run is not None:
             policy_path = path.split("model")[0]
             filename = policy_path.split("/")[-2] + ".onnx"
-            policy = _get_export_policy(self)
-            normalizer = getattr(getattr(policy, "actor", policy), "obs_normalizer", None)
-            export_motion_policy_as_onnx(
-                self.env.unwrapped,
-                policy,
-                normalizer=normalizer,
-                path=policy_path,
-                filename=filename,
-            )
-            attach_onnx_metadata(self.env.unwrapped, wandb.run.name, path=policy_path, filename=filename)
-            wandb.save(policy_path + filename, base_path=os.path.dirname(policy_path))
+            try:
+                policy = _get_export_policy(self)
+                normalizer = getattr(getattr(policy, "actor", policy), "obs_normalizer", None)
+                export_motion_policy_as_onnx(
+                    self.env.unwrapped,
+                    policy,
+                    normalizer=normalizer,
+                    path=policy_path,
+                    filename=filename,
+                )
+                attach_onnx_metadata(self.env.unwrapped, wandb.run.name, path=policy_path, filename=filename)
+                wandb.save(policy_path + filename, base_path=os.path.dirname(policy_path))
+            except Exception as exc:
+                print(f"[WARN] ONNX export skipped after checkpoint save: {exc}")
 
             # link the artifact registry to this run
             if self.registry_name is not None:
