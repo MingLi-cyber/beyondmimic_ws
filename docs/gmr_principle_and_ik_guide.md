@@ -1062,6 +1062,56 @@ pelvis,left_hip,left_knee,left_foot,right_hip,right_knee,right_foot
 
 - “把人体目标坐标系转到机器人 body 坐标系”
 
+### 13.4 用 MuJoCo 参考 frame 校准手臂坐标系
+
+当你希望手臂 motion frame 和 MuJoCo 里的机器人参考 frame 尽量同向时，推荐按下面这个顺序做：
+
+1. 在可视化里同时显示
+   - 人体目标坐标系
+   - MuJoCo 机器人参考坐标系
+   - 参考骨架线
+2. 先只看一条测试动作的前几帧，最好是第一帧附近的 5 到 8 帧平均。
+3. 先调 `rot_offset`，让三轴方向大致一致，再调 `pos_offset`，让目标原点靠近参考原点。
+4. 调整顺序建议是：
+   - 先肩
+   - 再肘
+   - 最后腕
+   这样可以避免手腕代偿把肩肘带歪。
+
+这里可以把每个关节的校准理解成两步：
+
+```text
+R_delta = R_target^{-1} * R_robot
+p_local = R_robot^{-1} * (p_robot - p_target)
+```
+
+含义是：
+
+- `R_target`：人体 motion frame 的当前朝向
+- `R_robot`：MuJoCo 中机器人参考 body 的朝向
+- `R_delta`：把人体坐标系转到机器人坐标系需要补的旋转
+- `p_local`：把世界平移误差换算成目标局部坐标系里的 `pos_offset`
+
+实操里有两个经验点很重要：
+
+- 先把方向调对，再调位置
+- `table1` 和 `table2` 如果仍然共用同一套官方 target 流程，最终校准值最好保持同步，避免两张表看的是两套不一致的手臂语义
+
+如果你只是想验证手臂坐标系对齐是否变好，推荐配合下面这些参数看：
+
+```bash
+--show_target_names
+--show_reference_skeleton
+--robot_reference_names shoulder_roll_r_j2_link,elbow_pitch_r_j3_link,wrist_roll_r_j7_link
+--frame_compare_pairs right_shoulder:shoulder_roll_r_j2_link,right_elbow:elbow_pitch_r_j3_link,right_wrist:wrist_roll_r_j7_link
+```
+
+对齐的判断标准可以简单记成三条：
+
+- 三轴方向大致同向
+- 原点距离明显缩小
+- 视觉上不再出现明显的掌心翻反、前臂拧死、肩肘代偿
+
 ## 14. 常见误区
 
 ### 14.1 误区一：GMR 是复制人体关节角

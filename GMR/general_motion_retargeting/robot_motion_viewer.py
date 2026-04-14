@@ -42,6 +42,32 @@ def draw_frame(
         )
         v.user_scn.ngeom += 1
 
+
+def draw_segment(
+    from_pos,
+    to_pos,
+    v,
+    width=0.004,
+    rgba=np.array([0.95, 0.85, 0.25, 1.0]),
+):
+    geom = v.user_scn.geoms[v.user_scn.ngeom]
+    mj.mjv_initGeom(
+        geom,
+        type=mj.mjtGeom.mjGEOM_LINE,
+        size=np.array([0.0, 0.0, 0.0]),
+        pos=np.asarray(from_pos, dtype=np.float64),
+        mat=np.eye(3).flatten(),
+        rgba=np.asarray(rgba, dtype=np.float32),
+    )
+    mj.mjv_connector(
+        geom,
+        type=mj.mjtGeom.mjGEOM_LINE,
+        width=width,
+        from_=np.asarray(from_pos, dtype=np.float64),
+        to=np.asarray(to_pos, dtype=np.float64),
+    )
+    v.user_scn.ngeom += 1
+
 class RobotMotionViewer:
     CAMERA_AZIMUTH = {
         "default": None,
@@ -126,6 +152,8 @@ class RobotMotionViewer:
             human_motion_data=None, 
             show_human_body_name=False,
             target_name_filter=None,
+            show_human_skeleton=False,
+            human_skeleton_edges=None,
             robot_reference_frame_names=None,
             robot_reference_frame_scale=0.1,
             robot_reference_pos_offset=np.array([0.0, 0.0, 0.0]),
@@ -177,6 +205,21 @@ class RobotMotionViewer:
                     human_point_scale,
                     pos_offset=human_pos_offset,
                     joint_name=human_body_name if show_human_body_name else None
+                    )
+            if show_human_skeleton and human_skeleton_edges is not None:
+                for parent_name, child_name in human_skeleton_edges:
+                    if parent_name not in human_motion_data or child_name not in human_motion_data:
+                        continue
+                    if target_name_filter is not None and (
+                        parent_name not in target_name_filter or child_name not in target_name_filter
+                    ):
+                        continue
+                    parent_pos = np.asarray(human_motion_data[parent_name][0], dtype=np.float64)
+                    child_pos = np.asarray(human_motion_data[child_name][0], dtype=np.float64)
+                    draw_segment(
+                        parent_pos,
+                        child_pos,
+                        self.viewer,
                     )
         else:
             self.viewer.user_scn.ngeom = 0

@@ -206,15 +206,23 @@ class GeneralMotionRetargeting:
 
   
     def update_targets(self, human_data, offset_to_ground=False):
+        # `human_data` is one motion frame represented as:
+        # {body_name: (world_pos_xyz, world_quat_wxyz)}.
+        # The upstream SMPL/GVHMR loaders already convert each joint/body to a
+        # global pose, so here we only normalize, rescale, and offset targets
+        # before writing them into MuJoCo/Mink frame tasks.
         # scale human data in local frame
         human_data = self.to_numpy(human_data)
         human_data = self.scale_human_data(
             human_data, self.human_root_name, self.human_scale_table
         )
+        # Official GMR behavior: both IK stages share the same processed target
+        # poses, and that shared target is built using table1 offsets.
         human_data = self.offset_human_data(human_data, self.pos_offsets1, self.rot_offsets1)
         human_data = self.apply_ground_offset(human_data)
         if offset_to_ground:
             human_data = self.offset_human_data_to_ground(human_data)
+        # Keep the processed human targets for debugging/visualization.
         self.scaled_human_data = human_data
 
         if self.use_ik_match_table1:
@@ -231,7 +239,8 @@ class GeneralMotionRetargeting:
             
             
     def retarget(self, human_data, offset_to_ground=False):
-        # Update the task targets
+        # First turn the current human frame into IK targets, then solve stage1
+        # and optionally stage2 from the updated robot configuration.
         self.update_targets(human_data, offset_to_ground)
 
         if self.use_ik_match_table1:
@@ -305,13 +314,16 @@ class GeneralMotionRetargeting:
 
 
     def to_numpy(self, human_data):
+        # Convert every (pos, quat) pair to ndarray so later geometric ops can
+        # assume a consistent in-memory format.
         for body_name in human_data.keys():
             human_data[body_name] = [np.asarray(human_data[body_name][0]), np.asarray(human_data[body_name][1])]
         return human_data
 
 
     def scale_human_data(self, human_data, human_root_name, human_scale_table):
-        
+        # Scale limb lengths in the root-local frame, then map the scaled
+        # offsets back into world coordinates.
         human_data_local = {}
         root_pos, root_quat = human_data[human_root_name]
         
@@ -336,7 +348,7 @@ class GeneralMotionRetargeting:
         return human_data_global
     
     def offset_human_data(self, human_data, pos_offsets, rot_offsets):
-        """the pos offsets are applied in the local frame"""
+        """Apply per-body local-frame target offsets to world-space human poses."""
         offset_human_data = {}
         for body_name in human_data.keys():
             pos, quat = human_data[body_name]

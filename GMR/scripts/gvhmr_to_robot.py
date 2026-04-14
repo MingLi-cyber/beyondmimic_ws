@@ -7,6 +7,7 @@ import pickle
 import numpy as np
 import mujoco as mj
 from scipy.spatial.transform import Rotation as R
+from smplx.joint_names import JOINT_NAMES
 
 from general_motion_retargeting import GeneralMotionRetargeting as GMR
 from general_motion_retargeting import RobotMotionViewer
@@ -188,6 +189,13 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
+        "--show_reference_skeleton",
+        default=False,
+        action="store_true",
+        help="Draw lines between the displayed target frames to show the reference skeleton.",
+    )
+
+    parser.add_argument(
         "--target_names",
         type=str,
         default="",
@@ -260,6 +268,12 @@ if __name__ == "__main__":
     # align fps
     tgt_fps = args.motion_fps
     smplx_data_frames, aligned_fps = get_gvhmr_data_offline_fast(smplx_data, body_model, smplx_output, tgt_fps=tgt_fps)
+    joint_names = JOINT_NAMES[: len(body_model.parents)]
+    reference_skeleton_edges = [
+        (joint_names[parent], joint_names[i])
+        for i, parent in enumerate(body_model.parents)
+        if parent >= 0
+    ]
     
     
    
@@ -331,6 +345,8 @@ if __name__ == "__main__":
                 human_pos_offset=np.array([0.0, 0.0, args.motion_z_offset]),
                 show_human_body_name=args.show_target_names,
                 target_name_filter=target_name_filter,
+                show_human_skeleton=args.show_reference_skeleton,
+                human_skeleton_edges=reference_skeleton_edges,
                 robot_reference_frame_names=robot_reference_names,
                 robot_reference_frame_scale=args.robot_reference_frame_scale,
                 robot_reference_pos_offset=np.array([0.0, 0.0, args.robot_reference_z_offset]),
