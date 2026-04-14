@@ -53,3 +53,14 @@ class PM01FlatLowFreqEnvCfg(PM01FlatEnvCfg):
         self.commands.motion.motion_file = DEFAULT_MOTION_FILE
         self.decimation = round(self.decimation / LOW_FREQ_SCALE)
         self.rewards.action_rate_l2.weight *= LOW_FREQ_SCALE
+
+
+@configclass
+class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.action_rate_l2.weight = -5.0e-2
+        self.rewards.undesired_contacts.weight = -5.0e-2
+        self.terminations.anchor_pos.params["threshold"] = 0.35
+        self.terminations.anchor_ori.params["threshold"] = 1.0
+        self.terminations.ee_body_pos.params["threshold"] = 0.4

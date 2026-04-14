@@ -114,6 +114,49 @@ python /home/dex/beyondmimic_ws/GMR/scripts/batch_gmr_pkl_to_csv.py \
 
 如果该目录下有多个 `.pkl`，脚本会批量导出到同一个 `csv/` 子目录。
 
+### 5.2 使用 LAFAN1 的 BVH 重定向到 PM01
+
+如果你已经准备好了原始 `LAFAN1` 的 `bvh` 文件，也可以直接从 `LAFAN1 -> PM01` 开始，不经过 `GVHMR`。
+
+当前本地 `LAFAN1` 数据目录约定为：
+
+- `/home/dex/beyondmimic_ws/GMR/assets/lafan1`
+
+例如其中一个动作文件可以是：
+
+- `/home/dex/beyondmimic_ws/GMR/assets/lafan1/walk1_subject1.bvh`
+
+对应的 `PM01` IK 配置文件是：
+
+- `/home/dex/beyondmimic_ws/GMR/general_motion_retargeting/ik_configs/bvh_lafan1_to_pm01.json`
+
+单个 `bvh` 重定向到 `PM01` 的命令可写成：
+
+```bash
+cd /home/dex/beyondmimic_ws/GMR
+source /home/dex/miniconda3/etc/profile.d/conda.sh
+conda activate gmr
+
+python /home/dex/beyondmimic_ws/GMR/scripts/bvh_to_robot.py \
+  --bvh_file /home/dex/beyondmimic_ws/GMR/assets/lafan1/walk1_subject1.bvh \
+  --format lafan1 \
+  --robot engineai_pm01 \
+  --save_path /home/dex/beyondmimic_ws/GMR/motions/engineai_pm01/walk1_subject1.pkl
+```
+
+转换完成后，再继续执行：
+
+```bash
+python /home/dex/beyondmimic_ws/GMR/scripts/batch_gmr_pkl_to_csv.py \
+  --folder /home/dex/beyondmimic_ws/GMR/motions/engineai_pm01
+```
+
+随后得到的 `csv` 会位于：
+
+- `/home/dex/beyondmimic_ws/GMR/motions/engineai_pm01/csv/walk1_subject1.csv`
+
+再进入第 6 节，继续执行 `csv -> npz -> train -> play` 即可。
+
 ## 6. 第三步：把 PM01 CSV 转成训练用 NPZ
 
 这一步开始进入 `whole_body_tracking`：
@@ -379,6 +422,113 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
 - 如果 termination 很高，先调环境难度或动作尺度
 - 如果 termination 不高但误差一直很大，先调 PPO 和奖励
 - 如果误差在下降但动作很抖，先调 `action_rate_l2` 或 `learning_rate`
+
+### 9.5 PM01FightFlatEnvCfg 的观测、奖励、随机化与终止含义
+
+以当前 `PM01FightFlatEnvCfg` 为准，配置里实际分四块：
+
+1. 观测
+
+这部分没有在 `PM01FightFlatEnvCfg` 里改，直接继承自 `TrackingEnvCfg`。
+
+`policy` 观测：
+- `command`：当前要跟踪的参考动作指令，通常包含目标动作在当前时刻的高层信息。
+- `motion_anchor_pos_b`：参考动作里 anchor body 的位置，表示参考姿态下身体主锚点相对于机器人本体坐标系的位置，噪声 `U[-0.25, 0.25]`。
+- `motion_anchor_ori_b`：参考动作里 anchor body 的朝向，表示参考姿态下身体主锚点相对于本体坐标系的旋转，噪声 `U[-0.05, 0.05]`。
+- `base_lin_vel`：机器人基座的线速度，描述当前平移运动速度，噪声 `U[-0.5, 0.5]`。
+- `base_ang_vel`：机器人基座的角速度，描述当前旋转速度，噪声 `U[-0.2, 0.2]`。
+- `joint_pos`：关节位置，也就是各个关节当前角度或位姿，噪声 `U[-0.01, 0.01]`。
+- `joint_vel`：关节速度，也就是各个关节当前转动快慢，噪声 `U[-0.5, 0.5]`。
+- `actions`：上一步 policy 输出的动作，用来让策略感知自己的控制历史。
+
+`critic` 观测：
+- `command`：当前要跟踪的参考动作指令。
+- `motion_anchor_pos_b`：参考动作里 anchor body 的位置。
+- `motion_anchor_ori_b`：参考动作里 anchor body 的朝向。
+- `body_pos`：各个 tracked body 在本体坐标系下的位置，通常给 critic 用，属于更完整的状态。
+- `body_ori`：各个 tracked body 在本体坐标系下的朝向，通常也给 critic 用。
+- `base_lin_vel`：机器人基座的线速度。
+- `base_ang_vel`：机器人基座的角速度。
+- `joint_pos`：关节位置。
+- `joint_vel`：关节速度。
+- `actions`：上一步 policy 输出的动作。
+
+设置理由：
+- `policy` 里保留参考动作和本体状态，是标准 tracking 训练方式。
+- 加噪是为了让策略对真机估计误差更鲁棒。
+- `critic` 用 privileged observation，提升训练稳定性。
+
+2. 奖励
+
+`TrackingEnvCfg` 里的基础奖励权重是：
+
+- `motion_global_anchor_pos: 0.5`
+- `motion_global_anchor_ori: 0.5`
+- `motion_body_pos: 1.0`
+- `motion_body_ori: 1.0`
+- `motion_body_lin_vel: 1.0`
+- `motion_body_ang_vel: 1.0`
+- `action_rate_l2: -1e-1`
+- `joint_limit: -10.0`
+- `undesired_contacts: -0.1`
+
+`PM01FightFlatEnvCfg` 额外改了两项：
+
+- `action_rate_l2: -5e-2`
+- `undesired_contacts: -5e-2`
+
+设置理由：
+- 搏击动作比 walking 更快、更猛，动作变化更大。
+- `action_rate_l2` 太强会把上肢快速摆动压平，所以减弱。
+- `undesired_contacts` 太强会把近身动作、上肢碰撞、短时接触惩罚得过重，所以减弱。
+- `joint_limit` 保持 `-10.0`，因为关节越界仍然是硬约束，不建议放松。
+- 位置、姿态、速度类 tracking 奖励不改，先保证“仍然是在跟踪参考动作”。
+
+3. 域随机化
+
+这部分也继承自 `TrackingEnvCfg`，`PM01FightFlatEnvCfg` 没改。
+
+启动随机化：
+- `physics_material`
+  - `static_friction_range=(0.3, 1.6)`
+  - `dynamic_friction_range=(0.3, 1.2)`
+  - `restitution_range=(0.0, 0.5)`
+  - `num_buckets=64`
+- `add_joint_default_pos`
+  - `pos_distribution_params=(-0.01, 0.01)`
+- `base_com`
+  - `torso_link` 的 COM 扰动
+  - `x=(-0.025, 0.025)`
+  - `y=(-0.05, 0.05)`
+  - `z=(-0.05, 0.05)`
+
+间歇随机化：
+- `push_robot`
+  - `interval_range_s=(1.0, 3.0)`
+  - `velocity_range` 覆盖 `x/y/z` 平移和 `roll/pitch/yaw`
+
+设置理由：
+- `physics_material`：让策略适应不同摩擦和碰撞恢复。
+- `add_joint_default_pos`：避免过拟合到某个完全固定初始姿态。
+- `base_com`：补偿模型误差和装配误差。
+- `push_robot`：训练抗扰动恢复能力，这对搏击动作有用，但不要轻易加大，搏击本身已经更难。
+
+4. 这个 fight 配置里额外的终止条件
+
+虽然这里没单独改任务逻辑，但它和奖励一起决定训练稳定性：
+
+- `anchor_pos`: 阈值 `0.35`
+- `anchor_ori`: 阈值 `1.0`
+- `ee_body_pos`: 阈值 `0.4`
+
+设置理由：
+- 搏击动作里上肢、肘部、躯干变化更大。
+- 太严格会过早终止，policy 还没学到动作就被打断。
+- 这个配置保留了允许接触的 body：
+  - `LINK_ANKLE_ROLL_L`
+  - `LINK_ANKLE_ROLL_R`
+  - `LINK_ELBOW_YAW_L`
+  - `LINK_ELBOW_YAW_R`
 
 ## 10. 第七步：回放验证
 

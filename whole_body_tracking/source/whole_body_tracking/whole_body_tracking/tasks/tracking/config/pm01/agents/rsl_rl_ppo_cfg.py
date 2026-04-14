@@ -31,6 +31,13 @@ class PM01FlatPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     )
 
 
+@configclass
+class PM01FightPPORunnerCfg(PM01FlatPPORunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.experiment_name = "pm01_fight"
+
+
 LOW_FREQ_SCALE = 0.5
 
 
