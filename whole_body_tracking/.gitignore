@@ -39,6 +39,7 @@ _build
 *.pkl
 *.zarr
 *.npz
+!motions/fight_ready_pm01.npz
 
 **/assets/
 artifacts/
