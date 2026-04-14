@@ -75,5 +75,8 @@ class MotionOnPolicyRunner(OnPolicyRunner):
 
             # link the artifact registry to this run
             if self.registry_name is not None:
-                wandb.run.use_artifact(self.registry_name)
+                try:
+                    wandb.run.use_artifact(self.registry_name)
+                except Exception as exc:
+                    print(f"[WARN] WandB artifact link skipped: {exc}")
                 self.registry_name = None
