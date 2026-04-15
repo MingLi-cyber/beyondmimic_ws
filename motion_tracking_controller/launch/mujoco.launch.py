@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from launch import LaunchDescription
 from launch.actions import (
@@ -12,6 +13,10 @@ from launch.substitutions import Command, FindExecutable, PathJoinSubstitution, 
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 from legged_bringup.launch_utils import get_controller_names, generate_temp_config, download_wandb_onnx, control_spawner
+
+
+PM01_URDF_PATH = Path("/home/dex/beyondmimic_ws/GMR/assets/engineai_pm01/urdf/serial_pm_v2.urdf")
+PM01_MJCF_PATH = Path("/home/dex/beyondmimic_ws/GMR/assets/engineai_pm01/pm_v2.xml")
 
 
 def setup_controllers(context):
@@ -57,22 +62,61 @@ def setup_controllers(context):
     return [set_controllers_yaml, active_spawner, inactive_spawner]
 
 
-def generate_launch_description():
+def setup_simulator(context):
+    robot_type_value = LaunchConfiguration('robot_type').perform(context)
     robot_type = LaunchConfiguration('robot_type')
-    urdf_name = PythonExpression(["'g1' if '", robot_type, "' == 'g1' else 'sdk1'"])
 
-    robot_description_command = Command([
-        PathJoinSubstitution([FindExecutable(name='xacro')]),
-        " ",
-        PathJoinSubstitution([
-            FindPackageShare("unitree_description"),
-            "urdf",
-            urdf_name,
-            "robot.xacro"
-        ]),
-        " ", "robot_type:=", robot_type,
-        " ", "simulation:=", "mujoco"])
-    robot_description = {"robot_description": robot_description_command}
+    if robot_type_value == "pm01":
+        if not PM01_URDF_PATH.is_file():
+            raise FileNotFoundError(f"PM01 URDF not found: {PM01_URDF_PATH}")
+        if not PM01_MJCF_PATH.is_file():
+            raise FileNotFoundError(f"PM01 MJCF not found: {PM01_MJCF_PATH}")
+
+        robot_description = {"robot_description": PM01_URDF_PATH.read_text()}
+        simulator_parameters = [
+            {
+                "model_path": PM01_MJCF_PATH.as_posix(),
+                "model_file": PM01_MJCF_PATH.as_posix(),
+                "physics_plugins": ["mujoco_ros2_control::MujocoRos2ControlPlugin"],
+                "use_sim_time": True,
+            },
+            robot_description,
+            LaunchConfiguration('controllers_yaml'),
+        ]
+        teleop_action = None
+    else:
+        urdf_name = PythonExpression(["'g1' if '", robot_type, "' == 'g1' else 'sdk1'"])
+        robot_description_command = Command([
+            PathJoinSubstitution([FindExecutable(name='xacro')]),
+            " ",
+            PathJoinSubstitution([
+                FindPackageShare("unitree_description"),
+                "urdf",
+                urdf_name,
+                "robot.xacro"
+            ]),
+            " ", "robot_type:=", robot_type,
+            " ", "simulation:=", "mujoco"])
+        robot_description = {"robot_description": robot_description_command}
+        simulator_parameters = [
+            {
+                "model_package": "unitree_description",
+                "model_file": PythonExpression(["'/mjcf/", robot_type, ".xml'"]),
+                "physics_plugins": ["mujoco_ros2_control::MujocoRos2ControlPlugin"],
+                "use_sim_time": True,
+            },
+            robot_description,
+            LaunchConfiguration('controllers_yaml'),
+        ]
+        teleop = PathJoinSubstitution([
+            FindPackageShare('unitree_bringup'),
+            'launch',
+            'teleop.launch.py'
+        ])
+        teleop_action = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(teleop),
+            launch_arguments={'robot_type': robot_type}.items()
+        )
 
     node_robot_state_publisher = Node(
         package='robot_state_publisher',
@@ -87,24 +131,18 @@ def generate_launch_description():
     mujoco_simulator = Node(
         package='mujoco_sim_ros2',
         executable='mujoco_sim',
-        parameters=[
-            {"model_package": "unitree_description",
-             "model_file": PythonExpression(["'/mjcf/", robot_type, ".xml'"]),
-             "physics_plugins": ["mujoco_ros2_control::MujocoRos2ControlPlugin"],
-             "use_sim_time": True
-             },
-            robot_description,
-            LaunchConfiguration('controllers_yaml'),
-        ],
+        parameters=simulator_parameters,
         output='screen')
 
-    controllers_opaque_func = OpaqueFunction(function=setup_controllers)
+    actions = [mujoco_simulator, node_robot_state_publisher]
+    if teleop_action is not None:
+        actions.append(teleop_action)
+    return actions
 
-    teleop = PathJoinSubstitution([
-        FindPackageShare('unitree_bringup'),
-        'launch',
-        'teleop.launch.py'
-    ])
+
+def generate_launch_description():
+    controllers_opaque_func = OpaqueFunction(function=setup_controllers)
+    simulator_opaque_func = OpaqueFunction(function=setup_simulator)
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_type', default_value='g1'),
@@ -129,10 +167,5 @@ def generate_launch_description():
             description='W&B run path to download ONNX from (used when policy_path is empty)'
         ),
         controllers_opaque_func,
-        mujoco_simulator,
-        node_robot_state_publisher,
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(teleop),
-            launch_arguments={'robot_type': robot_type}.items()
-        )
+        simulator_opaque_func,
     ])

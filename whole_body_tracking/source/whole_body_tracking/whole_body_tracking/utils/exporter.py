@@ -28,8 +28,23 @@ def export_motion_policy_as_onnx(
     policy_exporter.export(path, filename)
 
 
+def export_motion_policy_as_pt(
+    env: ManagerBasedRLEnv,
+    actor_critic: object,
+    path: str,
+    normalizer: object | None = None,
+    filename="policy.pt",
+    verbose=False,
+):
+    if not os.path.exists(path):
+        os.makedirs(path, exist_ok=True)
+    policy_exporter = _OnnxMotionPolicyExporter(env, actor_critic, normalizer, verbose)
+    policy_exporter.export_pt(path, filename)
+
+
 class _OnnxMotionPolicyExporter(torch.nn.Module):
     def __init__(self, env: ManagerBasedRLEnv, actor_critic, normalizer=None, verbose=False):
+        super().__init__()
         # Avoid deepcopying the policy actor here: newer rsl_rl policies can contain
         # tensors that are not deepcopy-compatible (for example, weight-norm internals).
         self.verbose = verbose
@@ -106,6 +121,14 @@ class _OnnxMotionPolicyExporter(torch.nn.Module):
             ],
             dynamic_axes={},
         )
+
+    def export_pt(self, path, filename):
+        self.to("cpu")
+        self.eval()
+        obs = self._make_dummy_obs().to("cpu")
+        time_step = torch.zeros(1, 1)
+        traced_module = torch.jit.trace(self, (obs, time_step), strict=False)
+        traced_module.save(os.path.join(path, filename))
 
 
 def list_to_csv_str(arr, *, decimals: int = 3, delimiter: str = ",") -> str:

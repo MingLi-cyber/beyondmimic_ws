@@ -41,6 +41,7 @@ simulation_app = app_launcher.app
 import gymnasium as gym
 import os
 import pathlib
+import shutil
 import torch
 from types import SimpleNamespace
 
@@ -60,7 +61,11 @@ from isaaclab_tasks.utils.hydra import hydra_task_config
 
 # Import extensions to set up environment tasks
 import whole_body_tracking.tasks  # noqa: F401
-from whole_body_tracking.utils.exporter import attach_onnx_metadata, export_motion_policy_as_onnx
+from whole_body_tracking.utils.exporter import (
+    attach_onnx_metadata,
+    export_motion_policy_as_onnx,
+    export_motion_policy_as_pt,
+)
 
 
 def _get_export_policy(ppo_runner: OnPolicyRunner):
@@ -93,6 +98,31 @@ def _resolve_local_checkpoint(log_root_path: str, agent_cfg: RslRlOnPolicyRunner
     if not os.path.isfile(resume_path):
         raise FileNotFoundError(f"Checkpoint not found: {resume_path}")
     return resume_path
+
+
+def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir: str) -> None:
+    if "PM01-Fight" not in task_name:
+        return
+
+    target_dir = os.path.abspath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+            "..",
+            "motion_tracking_controller",
+            "policy",
+            "pm01",
+            "fight",
+        )
+    )
+    os.makedirs(target_dir, exist_ok=True)
+
+    for filename in ("policy.pt", "policy.onnx"):
+        src = os.path.join(export_model_dir, filename)
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(target_dir, filename))
+            print(f"[INFO]: Exported {filename} to: {target_dir}")
 
 
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
@@ -181,12 +211,19 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     # obtain the trained policy for inference
     policy = ppo_runner.get_inference_policy(device=env.unwrapped.device)
 
-    # export policy to onnx/jit
+    # export policy to pt/onnx
     export_model_dir = os.path.join(os.path.dirname(resume_path), "exported")
     export_policy = _get_export_policy(ppo_runner)
     normalizer = getattr(getattr(export_policy, "actor", export_policy), "obs_normalizer", None)
 
     try:
+        export_motion_policy_as_pt(
+            env.unwrapped,
+            export_policy,
+            normalizer=normalizer,
+            path=export_model_dir,
+            filename="policy.pt",
+        )
         export_motion_policy_as_onnx(
             env.unwrapped,
             export_policy,
@@ -194,7 +231,11 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
             path=export_model_dir,
             filename="policy.onnx",
         )
-        attach_onnx_metadata(env.unwrapped, args_cli.wandb_path if args_cli.wandb_path else "none", export_model_dir)
+        try:
+            attach_onnx_metadata(env.unwrapped, args_cli.wandb_path if args_cli.wandb_path else "none", export_model_dir)
+        except Exception as err:
+            print(f"[WARN]: Failed to attach ONNX metadata during play: {err}")
+        _maybe_export_to_motion_tracking_controller(args_cli.task, export_model_dir)
     except Exception as err:
         print(f"[WARN]: Failed to export ONNX policy during play: {err}")
     # reset environment

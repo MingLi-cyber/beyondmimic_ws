@@ -8,6 +8,7 @@ ament_auto_find_build_dependencies()
 
 
 find_package(Eigen3 REQUIRED)
+find_package(pluginlib REQUIRED)
 
 ament_auto_add_library(
     ${PROJECT_NAME}
