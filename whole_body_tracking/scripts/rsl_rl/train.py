@@ -10,7 +10,6 @@
 import argparse
 import sys
 
-import numpy as np
 from isaaclab.app import AppLauncher
 
 # local imports
@@ -53,7 +52,6 @@ import pathlib
 import torch
 from datetime import datetime
 
-from isaaclab.assets import ArticulationCfg
 from isaaclab.envs import (
     DirectMARLEnv,
     DirectMARLEnvCfg,
@@ -89,7 +87,6 @@ from isaaclab_tasks.utils.hydra import hydra_task_config
 
 # Import extensions to set up environment tasks
 import whole_body_tracking.tasks  # noqa: F401
-from whole_body_tracking.robots.pm01 import PM01_JOINT_NAMES
 from whole_body_tracking.utils.my_on_policy_runner import MotionOnPolicyRunner as OnPolicyRunner
 
 torch.backends.cuda.matmul.allow_tf32 = True
@@ -122,43 +119,6 @@ def _resolve_motion_file() -> str:
     raise ValueError("Provide either --motion_file or --registry_name.")
 
 
-def _configure_fight_initial_state(env_cfg: ManagerBasedRLEnvCfg, motion_file: str):
-    """Align the robot's nominal initial state with the first frame of the motion file."""
-    if "PM01-Fight" not in args_cli.task:
-        return
-
-    with np.load(motion_file) as motion:
-        required_keys = ("body_pos_w", "body_quat_w", "body_lin_vel_w", "body_ang_vel_w", "joint_pos", "joint_vel")
-        missing_keys = [key for key in required_keys if key not in motion]
-        if missing_keys:
-            raise KeyError(f"Motion file is missing required keys: {missing_keys}")
-
-        root_pos = tuple(float(v) for v in motion["body_pos_w"][0, 0])
-        root_rot = tuple(float(v) for v in motion["body_quat_w"][0, 0])
-        root_lin_vel = tuple(float(v) for v in motion["body_lin_vel_w"][0, 0])
-        root_ang_vel = tuple(float(v) for v in motion["body_ang_vel_w"][0, 0])
-
-        joint_pos_frame = motion["joint_pos"][0]
-        joint_vel_frame = motion["joint_vel"][0]
-        if joint_pos_frame.shape[0] != len(PM01_JOINT_NAMES):
-            raise ValueError(
-                f"Motion joint dimension {joint_pos_frame.shape[0]} does not match PM01 joints {len(PM01_JOINT_NAMES)}."
-            )
-
-        joint_pos = {name: float(value) for name, value in zip(PM01_JOINT_NAMES, joint_pos_frame)}
-        joint_vel = {name: float(value) for name, value in zip(PM01_JOINT_NAMES, joint_vel_frame)}
-
-    env_cfg.scene.robot.init_state = ArticulationCfg.InitialStateCfg(
-        pos=root_pos,
-        rot=root_rot,
-        lin_vel=root_lin_vel,
-        ang_vel=root_ang_vel,
-        joint_pos=joint_pos,
-        joint_vel=joint_vel,
-    )
-    print("[INFO] Fight initial state aligned to motion first frame.")
-
-
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
 def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
     """Train with RSL-RL agent."""
@@ -176,7 +136,6 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     env_cfg.commands.motion.motion_file = _resolve_motion_file()
     print(f"[INFO] Using motion file: {env_cfg.commands.motion.motion_file}")
-    _configure_fight_initial_state(env_cfg, env_cfg.commands.motion.motion_file)
     # specify directory for logging experiments
     log_root_path = os.path.join("logs", "rsl_rl", agent_cfg.experiment_name)
     log_root_path = os.path.abspath(log_root_path)
