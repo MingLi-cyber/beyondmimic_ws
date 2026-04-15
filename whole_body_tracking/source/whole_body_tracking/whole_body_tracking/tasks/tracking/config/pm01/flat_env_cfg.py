@@ -59,8 +59,25 @@ class PM01FlatLowFreqEnvCfg(PM01FlatEnvCfg):
 class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
+        self.episode_length_s = 8.0
         self.rewards.action_rate_l2.weight = -5.0e-2
         self.rewards.undesired_contacts.weight = -5.0e-2
         self.terminations.anchor_pos.params["threshold"] = 0.35
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4
+
+
+@configclass
+class PM01FightPlayEnvCfg(PM01FightFlatEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.episode_length_s = 12.0
+        # Playback should reflect the learned controller without training-time noise and disturbances.
+        self.observations.policy.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.base_com = None
+        self.events.push_robot = None
+        self.terminations.anchor_pos = None
+        self.terminations.anchor_ori = None
+        self.terminations.ee_body_pos = None
