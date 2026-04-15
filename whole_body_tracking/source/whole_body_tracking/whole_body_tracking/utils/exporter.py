@@ -5,6 +5,7 @@
 
 import os
 import torch
+import copy
 
 import onnx
 
@@ -29,7 +30,6 @@ def export_motion_policy_as_onnx(
 
 class _OnnxMotionPolicyExporter(torch.nn.Module):
     def __init__(self, env: ManagerBasedRLEnv, actor_critic, normalizer=None, verbose=False):
-        super().__init__()
         # Avoid deepcopying the policy actor here: newer rsl_rl policies can contain
         # tensors that are not deepcopy-compatible (for example, weight-norm internals).
         self.verbose = verbose
