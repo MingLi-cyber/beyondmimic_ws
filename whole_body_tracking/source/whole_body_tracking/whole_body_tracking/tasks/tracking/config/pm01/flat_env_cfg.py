@@ -81,3 +81,19 @@ class PM01FightPlayEnvCfg(PM01FightFlatEnvCfg):
         self.terminations.anchor_pos = None
         self.terminations.anchor_ori = None
         self.terminations.ee_body_pos = None
+
+
+@configclass
+class PM01WalkPlayEnvCfg(PM01FlatEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.episode_length_s = 22.0
+        # Playback should reflect the learned controller without training-time noise and disturbances.
+        self.observations.policy.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.base_com = None
+        self.events.push_robot = None
+        self.terminations.anchor_pos = None
+        self.terminations.anchor_ori = None
+        self.terminations.ee_body_pos = None
