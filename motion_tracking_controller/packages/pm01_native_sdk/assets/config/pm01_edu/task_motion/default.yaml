@@ -64,7 +64,7 @@ tasks:
 - motion: wse_real
   period: 0.02
   runner:
-  - name: pm01_mujoco_wse_real_runner
+  - name: pm01_wse_real_runner
     enabled: true
   manual_transition:
   - passive

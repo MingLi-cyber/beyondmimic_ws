@@ -45,8 +45,8 @@ mode:
       scope: rl_walking_example/default
     - tag: rl_dance_example
       scope: rl_dance_example/default
-    - tag: pm01_mujoco_wse_real
-      scope: pm01_mujoco_wse_real/default
+    - tag: pm01_wse_real
+      scope: pm01_wse_real/default
 
   sim:
     - tag: resident_task
@@ -79,5 +79,5 @@ mode:
       scope: rl_walking_example/default
     - tag: rl_dance_example
       scope: rl_dance_example/default
-    - tag: pm01_mujoco_wse_real
-      scope: pm01_mujoco_wse_real/default
+    - tag: pm01_wse_real
+      scope: pm01_wse_real/default

@@ -4,8 +4,8 @@
 
 #include "basic/motion_runner.h"
 #include "basic/runner_registry.h"
-#include "pm01_mujoco_wse_real/wse_obs_registry.h"
-#include "pm01_mujoco_wse_real_param/pm01_mujoco_wse_real_param.h"
+#include "pm01_wse_real/wse_obs_registry.h"
+#include "pm01_wse_real_param/pm01_wse_real_param.h"
 
 #include "cnpy.h"
 #include "math/mnn_model.h"
@@ -13,13 +13,13 @@
 
 namespace runner {
 
-class Pm01MujocoWseRealRunner : public MotionRunner {
+class Pm01WseRealRunner : public MotionRunner {
  public:
-  Pm01MujocoWseRealRunner(std::string_view name, const std::shared_ptr<data::DataStore>& data_store)
+  Pm01WseRealRunner(std::string_view name, const std::shared_ptr<data::DataStore>& data_store)
       : MotionRunner(name, data_store) {
-    param_ = data::ParamManager::create<data::Pm01MujocoWseRealParam>();
+    param_ = data::ParamManager::create<data::Pm01WseRealParam>();
   }
-  ~Pm01MujocoWseRealRunner() = default;
+  ~Pm01WseRealRunner() = default;
 
   bool Enter() override;
   void Run() override;
@@ -52,7 +52,7 @@ class Pm01MujocoWseRealRunner : public MotionRunner {
   int GetObservationDim(const std::string& name) const;
   int ComputeTotalObservationDim() const;
 
-  std::shared_ptr<data::Pm01MujocoWseRealParam> param_;
+  std::shared_ptr<data::Pm01WseRealParam> param_;
   std::shared_ptr<const Eigen::MatrixXd> ref_joint_pos_all_;
   std::shared_ptr<const Eigen::MatrixXd> ref_joint_vel_all_;
   std::shared_ptr<const Eigen::MatrixXd> ref_body_quat_w_all_;
@@ -93,4 +93,4 @@ class Pm01MujocoWseRealRunner : public MotionRunner {
 
 }  // namespace runner
 
-REGISTER_RUNNER(Pm01MujocoWseRealRunner, "pm01_mujoco_wse_real_runner", kMotion)
+REGISTER_RUNNER(Pm01WseRealRunner, "pm01_wse_real_runner", kMotion)

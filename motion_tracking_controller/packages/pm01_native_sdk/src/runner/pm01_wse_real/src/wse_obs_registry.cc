@@ -1,4 +1,4 @@
-#include "pm01_mujoco_wse_real/wse_obs_registry.h"
+#include "pm01_wse_real/wse_obs_registry.h"
 
 #include <glog/logging.h>
 #include <functional>

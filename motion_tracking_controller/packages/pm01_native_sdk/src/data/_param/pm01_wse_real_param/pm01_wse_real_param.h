@@ -8,9 +8,9 @@
 
 namespace data {
 
-class Pm01MujocoWseRealParam : public BasicParam {
+class Pm01WseRealParam : public BasicParam {
  public:
-  Pm01MujocoWseRealParam(std::string_view tag = "pm01_mujoco_wse_real") : BasicParam(tag) {
+  Pm01WseRealParam(std::string_view tag = "pm01_wse_real") : BasicParam(tag) {
     num_actions = joint_names.size();
   }
 

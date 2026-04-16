@@ -1,4 +1,4 @@
-policy_file: "pm01_mujoco_wse_real/policies/policy.mnn"
+policy_file: "pm01_wse_real/policies/policy.mnn"
 trajectory_file_npz: "../../../../../../whole_body_tracking/motions/walk_wander_pm01.npz"
 
 alignment_duration: 2.0

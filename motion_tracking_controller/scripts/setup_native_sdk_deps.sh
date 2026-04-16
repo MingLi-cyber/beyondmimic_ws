@@ -261,7 +261,7 @@ cat <<EOF
 Next steps:
   1. cd ${NATIVE_SDK_DIR}
   2. source ./env.sh
-  3. ./build.sh -m pm01_mujoco_wse_real
+  3. ./build.sh -m pm01_wse_real
 
 If you want to validate manually, use:
   cd ${NATIVE_SDK_DIR}/build

@@ -1,5 +1,5 @@
 /**
- * @file pm01_mujoco_wse_real_runner.cc
+ * @file pm01_wse_real_runner.cc
  * @brief PM01 real-robot WSE tracking runner with task-local startup alignment.
  *
  * This runner is the real-robot counterpart of the MuJoCo WSE player. Before policy
@@ -8,7 +8,7 @@
  * hands control over to the residual tracking policy.
  */
 
-#include "pm01_mujoco_wse_real/pm01_mujoco_wse_real_runner.h"
+#include "pm01_wse_real/pm01_wse_real_runner.h"
 
 #include <algorithm>
 #include <cmath>
@@ -21,20 +21,20 @@
 
 namespace runner {
 
-void Pm01MujocoWseRealRunner::SetupContext() { data_store_->parallel_by_classic_parser.store(false); }
+void Pm01WseRealRunner::SetupContext() { data_store_->parallel_by_classic_parser.store(false); }
 
-void Pm01MujocoWseRealRunner::TeardownContext() {}
+void Pm01WseRealRunner::TeardownContext() {}
 
-bool Pm01MujocoWseRealRunner::Enter() {
+bool Pm01WseRealRunner::Enter() {
   if (!param_tag_.empty()) {
-    param_ = data::ParamManager::create<data::Pm01MujocoWseRealParam>(param_tag_);
+    param_ = data::ParamManager::create<data::Pm01WseRealParam>(param_tag_);
   }
   if (!param_) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] Failed to create param";
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] Failed to create param";
     return false;
   }
   if (runner_period_ <= 0.0) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] Invalid runner period: " << runner_period_;
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] Invalid runner period: " << runner_period_;
     return false;
   }
 
@@ -54,7 +54,7 @@ bool Pm01MujocoWseRealRunner::Enter() {
   action_scale_ = param_->action_scale;
 
   if (!param_->resident_control) {
-    LOG(WARNING) << "[Pm01MujocoWseRealRunner::Enter] resident_control=false in config is ignored. "
+    LOG(WARNING) << "[Pm01WseRealRunner::Enter] resident_control=false in config is ignored. "
                     "This runner always uses ref_joint_pos + action_scale * action.";
   }
 
@@ -62,13 +62,13 @@ bool Pm01MujocoWseRealRunner::Enter() {
       common::PathJoin(common::GlobalPathManager::GetInstance().GetConfigPath(), param_->policy_file);
   mlp_net_ = std::make_unique<math::MNNModel>(policy_path);
   if (!mlp_net_) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] Failed to load policy model";
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] Failed to load policy model";
     return false;
   }
 
   int total_obs_dim = ComputeTotalObservationDim();
   if (total_obs_dim != 129) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] WSE observation dimension mismatch. Expected 129, got "
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] WSE observation dimension mismatch. Expected 129, got "
                << total_obs_dim;
     return false;
   }
@@ -81,7 +81,7 @@ bool Pm01MujocoWseRealRunner::Enter() {
   trajectory_npz_ = cnpy::npz_load(traj_path);
   if (trajectory_npz_.count("joint_pos") == 0 || trajectory_npz_.count("joint_vel") == 0 ||
       trajectory_npz_.count("body_quat_w") == 0) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] trajectory_file_npz must contain joint_pos, joint_vel, "
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] trajectory_file_npz must contain joint_pos, joint_vel, "
                   "and body_quat_w";
     return false;
   }
@@ -90,21 +90,21 @@ bool Pm01MujocoWseRealRunner::Enter() {
   ref_body_quat_w_all_ =
       std::make_shared<const Eigen::MatrixXd>(npyFloatToMatrixXd(trajectory_npz_.at("body_quat_w")));
   if (ref_joint_pos_all_->rows() == 0 || ref_joint_vel_all_->rows() == 0 || ref_body_quat_w_all_->rows() == 0) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] Trajectory arrays must not be empty";
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] Trajectory arrays must not be empty";
     return false;
   }
 
   if (ref_joint_pos_all_->cols() != param_->num_actions || ref_joint_vel_all_->cols() != param_->num_actions) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] Trajectory joint dimensions do not match num_actions="
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] Trajectory joint dimensions do not match num_actions="
                << param_->num_actions;
     return false;
   }
   if (ref_body_quat_w_all_->cols() != 4) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] body_quat_w must have 4 columns (wxyz)";
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] body_quat_w must have 4 columns (wxyz)";
     return false;
   }
   if (ref_joint_vel_all_->rows() != ref_joint_pos_all_->rows() || ref_body_quat_w_all_->rows() != ref_joint_pos_all_->rows()) {
-    LOG(ERROR) << "[Pm01MujocoWseRealRunner::Enter] Trajectory arrays must have the same frame count";
+    LOG(ERROR) << "[Pm01WseRealRunner::Enter] Trajectory arrays must have the same frame count";
     return false;
   }
   max_policy_step_ = ref_joint_pos_all_->rows() - 1;
@@ -134,14 +134,14 @@ bool Pm01MujocoWseRealRunner::Enter() {
   GetMutableOutput().Reset();
   GetMutableOutput().SetCommand(q_des_, qd_des_, joint_kp_, joint_kd_, tau_ff_des_);
 
-  LOG(INFO) << "[Pm01MujocoWseRealRunner::Enter] Done, obs_dim=" << total_obs_dim
+  LOG(INFO) << "[Pm01WseRealRunner::Enter] Done, obs_dim=" << total_obs_dim
             << ", actions=" << param_->num_actions << ", frames=" << ref_joint_pos_all_->rows()
             << ", alignment_duration=" << alignment_duration_
             << ", hold_duration=" << param_->startup_reference_hold_duration;
   return true;
 }
 
-void Pm01MujocoWseRealRunner::fillObsContextConstantPart() {
+void Pm01WseRealRunner::fillObsContextConstantPart() {
   obs_ctx_.data_store = data_store_;
   obs_ctx_.ref_joint_pos_all = ref_joint_pos_all_;
   obs_ctx_.ref_joint_vel_all = ref_joint_vel_all_;
@@ -153,7 +153,7 @@ void Pm01MujocoWseRealRunner::fillObsContextConstantPart() {
   obs_ctx_.future_cmd_step = 0;
 }
 
-void Pm01MujocoWseRealRunner::Run() {
+void Pm01WseRealRunner::Run() {
   switch (stage_) {
     case Stage::kAlignToReferenceFirstFrame:
       RunAlignmentStage();
@@ -170,7 +170,7 @@ void Pm01MujocoWseRealRunner::Run() {
   }
 }
 
-void Pm01MujocoWseRealRunner::RunAlignmentStage() {
+void Pm01WseRealRunner::RunAlignmentStage() {
   if (alignment_duration_ <= 1e-9) {
     q_des_ = q_goal_align_;
     qd_des_ = Eigen::VectorXd::Zero(model_param_->num_total_joints);
@@ -193,7 +193,7 @@ void Pm01MujocoWseRealRunner::RunAlignmentStage() {
   }
 }
 
-void Pm01MujocoWseRealRunner::RunHoldStage() {
+void Pm01WseRealRunner::RunHoldStage() {
   q_des_ = q_goal_align_;
   qd_des_ = Eigen::VectorXd::Zero(model_param_->num_total_joints);
   SendMotorCommand();
@@ -206,7 +206,7 @@ void Pm01MujocoWseRealRunner::RunHoldStage() {
   }
 }
 
-void Pm01MujocoWseRealRunner::StartPolicyTracking() {
+void Pm01WseRealRunner::StartPolicyTracking() {
   if (stage_ == Stage::kPolicyTracking) {
     return;
   }
@@ -217,7 +217,7 @@ void Pm01MujocoWseRealRunner::StartPolicyTracking() {
   stage_ = Stage::kPolicyTracking;
 }
 
-void Pm01MujocoWseRealRunner::CalculateObservation() {
+void Pm01WseRealRunner::CalculateObservation() {
   obs_ctx_.policy_step = policy_step_;
 
   int output_offset = 0;
@@ -246,7 +246,7 @@ void Pm01MujocoWseRealRunner::CalculateObservation() {
   }
 }
 
-void Pm01MujocoWseRealRunner::updateYawAlignmentForPolicyStart() {
+void Pm01WseRealRunner::updateYawAlignmentForPolicyStart() {
   Eigen::Matrix3d R_local = math::RotationMatrixd(data_store_->imu_info.Get()->quaternion).matrix();
 
   Eigen::Quaterniond ref_anchor_ori_quat_w((*ref_body_quat_w_all_)(0, 0), (*ref_body_quat_w_all_)(0, 1),
@@ -263,7 +263,7 @@ void Pm01MujocoWseRealRunner::updateYawAlignmentForPolicyStart() {
   obs_ctx_.body_init_yaw_rot = body_init_yaw_rot_;
 }
 
-void Pm01MujocoWseRealRunner::CalculateMotorCommand() {
+void Pm01WseRealRunner::CalculateMotorCommand() {
   data_store_->joint_info.GetState(data::JointInfoType::kPosition, q_real_);
   data_store_->joint_info.GetState(data::JointInfoType::kVelocity, qd_real_);
 
@@ -278,18 +278,18 @@ void Pm01MujocoWseRealRunner::CalculateMotorCommand() {
   qd_des_ = Eigen::VectorXd::Zero(model_param_->num_total_joints);
 }
 
-void Pm01MujocoWseRealRunner::SendMotorCommand() {
+void Pm01WseRealRunner::SendMotorCommand() {
   tau_ff_des_ = Eigen::VectorXd::Zero(model_param_->num_total_joints);
   GetMutableOutput().SetCommand(q_des_, qd_des_, joint_kp_, joint_kd_, tau_ff_des_);
 }
 
-TransitionState Pm01MujocoWseRealRunner::TryExit() { return TransitionState::kCompleted; }
+TransitionState Pm01WseRealRunner::TryExit() { return TransitionState::kCompleted; }
 
-bool Pm01MujocoWseRealRunner::Exit() { return true; }
+bool Pm01WseRealRunner::Exit() { return true; }
 
-void Pm01MujocoWseRealRunner::End() {}
+void Pm01WseRealRunner::End() {}
 
-void Pm01MujocoWseRealRunner::initHistoryBuffers() {
+void Pm01WseRealRunner::initHistoryBuffers() {
   observation_history_buffers_.clear();
   observation_history_buffers_.reserve(param_->observation_names.size());
   for (size_t i = 0; i < param_->observation_names.size(); ++i) {
@@ -300,7 +300,7 @@ void Pm01MujocoWseRealRunner::initHistoryBuffers() {
   }
 }
 
-void Pm01MujocoWseRealRunner::LogAlignmentBiasWarning() const {
+void Pm01WseRealRunner::LogAlignmentBiasWarning() const {
   Eigen::VectorXd q_init_bias = q_init_align_ - q_goal_align_;
   double threshold = param_->alignment_bias_threshold;
   double max_abs_bias = q_init_bias.array().abs().maxCoeff();
@@ -308,7 +308,7 @@ void Pm01MujocoWseRealRunner::LogAlignmentBiasWarning() const {
     return;
   }
 
-  LOG(WARNING) << "[Pm01MujocoWseRealRunner::Enter] Alignment joint bias is large: max |q_init-q_goal| = "
+  LOG(WARNING) << "[Pm01WseRealRunner::Enter] Alignment joint bias is large: max |q_init-q_goal| = "
                << max_abs_bias << " rad > threshold " << threshold << " rad. Continue anyway.";
   for (int i = 0; i < model_param_->num_total_joints; ++i) {
     if (std::abs(q_init_bias(i)) > threshold) {
@@ -317,7 +317,7 @@ void Pm01MujocoWseRealRunner::LogAlignmentBiasWarning() const {
   }
 }
 
-Eigen::MatrixXd Pm01MujocoWseRealRunner::npyFloatToMatrixXd(const cnpy::NpyArray& npy_array, int row_index) {
+Eigen::MatrixXd Pm01WseRealRunner::npyFloatToMatrixXd(const cnpy::NpyArray& npy_array, int row_index) {
   const std::vector<size_t>& shape = npy_array.shape;
   const float* data = npy_array.data<float>();
   if (shape.size() == 2) {
@@ -346,11 +346,11 @@ Eigen::MatrixXd Pm01MujocoWseRealRunner::npyFloatToMatrixXd(const cnpy::NpyArray
   throw std::runtime_error("Unsupported array dimension: " + std::to_string(shape.size()));
 }
 
-int Pm01MujocoWseRealRunner::GetObservationDim(const std::string& name) const {
+int Pm01WseRealRunner::GetObservationDim(const std::string& name) const {
   return pm01_wse_obs::GetObservationDim(name, param_->num_actions);
 }
 
-int Pm01MujocoWseRealRunner::ComputeTotalObservationDim() const {
+int Pm01WseRealRunner::ComputeTotalObservationDim() const {
   int total = 0;
   for (size_t i = 0; i < param_->observation_names.size(); ++i) {
     int hist_len = (i < param_->observation_history_lengths.size()) ? param_->observation_history_lengths[i] : 1;
