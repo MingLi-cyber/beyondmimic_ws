@@ -176,6 +176,7 @@ done
 
 for lib_pattern in \
   "${CONDA_PREFIX_DIR}/lib/libgflags.so"* \
+  "${CONDA_PREFIX_DIR}/lib/libgflags_nothreads.so"* \
   "${CONDA_PREFIX_DIR}/lib/libglog.so"* \
   "${CONDA_PREFIX_DIR}/lib/libpinocchio"*.so* \
   "${CONDA_PREFIX_DIR}/lib/libqpOASES.so"* \
@@ -224,6 +225,7 @@ fi
 echo "[INFO] Dependency summary:"
 for path_check in \
   "${PREFIX}/lib/cmake/glog/glog-config.cmake" \
+  "${PREFIX}/lib/libgflags_nothreads.so" \
   "${PREFIX}/lib/cmake/pinocchio/pinocchioConfig.cmake" \
   "${PREFIX}/lib/cmake/qpOASES/qpOASESConfig.cmake" \
   "${PREFIX}/lib/lcm/cmake/lcmConfig.cmake" \

@@ -8,11 +8,14 @@
 #include "app/app.h"
 #include "glog/logging.h"
 
+#if ENGINEAI_ROBOTICS_WITH_CRASHPAD
 #include "client/crashpad_client.h"
+#endif
 
 namespace {
 
 bool InitializeCrashpad() {
+#if ENGINEAI_ROBOTICS_WITH_CRASHPAD
   std::filesystem::path coredump_dir = std::filesystem::temp_directory_path() / "crashpad" / "coredump";
   try {
     std::filesystem::create_directories(coredump_dir);
@@ -36,6 +39,10 @@ bool InitializeCrashpad() {
 
   crashpad::CrashpadClient client;
   return client.StartHandler(handler, db, metrics, url, annotations, arguments, true, false);
+#else
+  LOG(WARNING) << "Crashpad is disabled. Crash dump support is not available on this machine.";
+  return false;
+#endif
 }
 
 }  // namespace

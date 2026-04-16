@@ -1,31 +1,59 @@
-if [ -z "$ENGINEAI_ROBOTICS_DIR" ]; then
-    export ENGINEAI_ROBOTICS_DIR="$PWD"
-    echo "[INFO] ENGINEAI_ROBOTICS_DIR=$ENGINEAI_ROBOTICS_DIR"
+#!/usr/bin/env bash
 
-    export ENGINEAI_ROBOTICS_ASSETS="$ENGINEAI_ROBOTICS_DIR/assets"
-    echo "[INFO] ENGINEAI_ROBOTICS_ASSETS=$ENGINEAI_ROBOTICS_ASSETS"
+_engineai_prepend_path() {
+    local var_name="$1"
+    local new_path="$2"
+    local current_value="${!var_name:-}"
+
+    if [ -z "${new_path}" ]; then
+        return
+    fi
+
+    case ":${current_value}:" in
+        *":${new_path}:"*) ;;
+        *)
+            if [ -n "${current_value}" ]; then
+                export "${var_name}=${new_path}:${current_value}"
+            else
+                export "${var_name}=${new_path}"
+            fi
+            ;;
+    esac
+}
+
+if [ -z "${ENGINEAI_ROBOTICS_DIR:-}" ]; then
+    _engineai_env_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    export ENGINEAI_ROBOTICS_DIR="${_engineai_env_script_dir}"
+    echo "[INFO] ENGINEAI_ROBOTICS_DIR=${ENGINEAI_ROBOTICS_DIR}"
+
+    export ENGINEAI_ROBOTICS_ASSETS="${ENGINEAI_ROBOTICS_DIR}/assets"
+    echo "[INFO] ENGINEAI_ROBOTICS_ASSETS=${ENGINEAI_ROBOTICS_ASSETS}"
 
     export ENGINEAI_ROBOTICS_THIRD_PARTY="/opt/engineai_robotics_third_party"
-    echo "[INFO] ENGINEAI_ROBOTICS_THIRD_PARTY=$ENGINEAI_ROBOTICS_THIRD_PARTY"
-    
-    export ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA="/opt/engineai_robotics_third_party/conda"
-    echo "[INFO] ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA=$ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA"
+    echo "[INFO] ENGINEAI_ROBOTICS_THIRD_PARTY=${ENGINEAI_ROBOTICS_THIRD_PARTY}"
+
+    export ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA="${ENGINEAI_ROBOTICS_THIRD_PARTY}/conda"
+    echo "[INFO] ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA=${ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA}"
 
     export ENGINEAI_ROBOTICS_HARDWARE="/opt/engineai_robotics_hardware"
-    echo "[INFO] ENGINEAI_ROBOTICS_HARDWARE=$ENGINEAI_ROBOTICS_HARDWARE"
-    
-    export ENGINEAI_ROBOTICS_PLATFORM="mujoco"
-    echo "[INFO] ENGINEAI_ROBOTICS_PLATFORM=$ENGINEAI_ROBOTICS_PLATFORM"
+    echo "[INFO] ENGINEAI_ROBOTICS_HARDWARE=${ENGINEAI_ROBOTICS_HARDWARE}"
 
-    export CMAKE_PREFIX_PATH="$ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA:$CMAKE_PREFIX_PATH"
-    echo "[INFO] CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
+    export ENGINEAI_ROBOTICS_PLATFORM="${ENGINEAI_ROBOTICS_PLATFORM:-mujoco}"
+    echo "[INFO] ENGINEAI_ROBOTICS_PLATFORM=${ENGINEAI_ROBOTICS_PLATFORM}"
 
-    export PKG_CONFIG_PATH="$ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA/lib/pkgconfig:$ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA/share/pkgconfig:$PKG_CONFIG_PATH"
-    echo "[INFO] PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
+    _engineai_prepend_path CMAKE_PREFIX_PATH "${ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA}"
+    echo "[INFO] CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH:-}"
 
-    export PATH="$ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA/bin:$PATH"
-    echo "[INFO] PATH=$PATH"
+    _engineai_prepend_path PKG_CONFIG_PATH "${ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA}/share/pkgconfig"
+    _engineai_prepend_path PKG_CONFIG_PATH "${ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA}/lib/pkgconfig"
+    echo "[INFO] PKG_CONFIG_PATH=${PKG_CONFIG_PATH:-}"
 
-    export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA/lib:$ENGINEAI_ROBOTICS_THIRD_PARTY/lib:$ENGINEAI_ROBOTICS_HARDWARE/lib:$ENGINEAI_ROBOTICS_DIR/build/_install/lib"
-    echo "[INFO] LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
+    _engineai_prepend_path PATH "${ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA}/bin"
+    echo "[INFO] PATH=${PATH}"
+
+    _engineai_prepend_path LD_LIBRARY_PATH "${ENGINEAI_ROBOTICS_DIR}/build/_install/lib"
+    _engineai_prepend_path LD_LIBRARY_PATH "${ENGINEAI_ROBOTICS_HARDWARE}/lib"
+    _engineai_prepend_path LD_LIBRARY_PATH "${ENGINEAI_ROBOTICS_THIRD_PARTY}/lib"
+    _engineai_prepend_path LD_LIBRARY_PATH "${ENGINEAI_ROBOTICS_THIRD_PARTY_CONDA}/lib"
+    echo "[INFO] LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"
 fi
