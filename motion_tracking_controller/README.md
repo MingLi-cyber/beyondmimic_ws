@@ -93,6 +93,12 @@ ros2 launch motion_tracking_controller mujoco.launch.py wandb_path:=<your_wandb_
 ros2 launch motion_tracking_controller mujoco.launch.py policy_path:=<your_onnx_file_path>
 ```
 
+### PM01 MuJoCo Playback
+
+For the lightweight PM01 MuJoCo playback workflow based on the standalone Python runner,
+see [PM01_MUJOCO.md](/home/dex/beyondmimic_ws/motion_tracking_controller/PM01_MUJOCO.md).
+This path does not depend on the full `legged_control2` controller stack.
+
 ### Real Experiments
 
 > ⚠️ **Disclaimer**  
@@ -140,4 +146,3 @@ Below is an overview of the code structure for this repository:
     - Includes launch files like `mujoco.launch.py` and `real.launch.py` for simulation and real robot execution.
 - **`config`**
     - Stores configuration files for standby controller and state estimation params.
-

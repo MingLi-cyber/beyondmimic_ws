@@ -3,11 +3,15 @@ from __future__ import annotations
 
 import argparse
 import time
+import tempfile
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 
 import mujoco
 import numpy as np
 import onnxruntime as ort
+import yaml
 
 try:
     import mujoco.viewer
@@ -16,8 +20,10 @@ except ImportError:
 
 
 WORKSPACE_ROOT = Path("/home/dex/beyondmimic_ws")
-DEFAULT_XML_PATH = Path("/home/dex/engineai_ros2_workspace-community/src/simulation/mujoco/assets/resource/pm_v2.xml")
-DEFAULT_POLICY_PATH = WORKSPACE_ROOT / "motion_tracking_controller" / "policy" / "pm01" / "fight" / "policy.onnx"
+DEFAULT_CONFIG_PATH = WORKSPACE_ROOT / "motion_tracking_controller" / "config" / "pm01" / "mujoco_play" / "fight.yaml"
+GHOST_PREFIX = "ghost_"
+REFERENCE_YAW_OFFSET_DEG = 90.0
+TRAIN_POLICY_DT = 0.02
 
 PM01_JOINT_NAMES = (
     "J00_HIP_PITCH_L",
@@ -74,130 +80,132 @@ PM01_POLICY_JOINT_NAMES = (
     "J22_ELBOW_YAW_R",
 )
 
-PM01_DEFAULT_JOINT_POS = np.array(
-    [
-        -0.1879,
-        0.0118,
-        0.1306,
-        0.2876,
-        -0.2426,
-        -0.0062,
-        -0.1399,
-        0.0,
-        -0.4919,
-        0.2638,
-        -0.2623,
-        0.0,
-        0.0,
-        -0.2364,
-        1.7385,
-        0.1086,
-        -0.1903,
-        -0.0307,
-        -0.3336,
-        -1.6505,
-        -0.1826,
-        -0.3349,
-        0.3378,
-        0.0,
-    ],
-    dtype=np.float32,
-)
-
-PM01_KP = np.array(
-    [
-        200.0,
-        150.0,
-        150.0,
-        200.0,
-        150.0,
-        150.0,
-        200.0,
-        150.0,
-        150.0,
-        200.0,
-        150.0,
-        150.0,
-        200.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-        80.0,
-    ],
-    dtype=np.float32,
-)
-
-PM01_KD = np.array(
-    [
-        7.0,
-        3.0,
-        7.0,
-        7.0,
-        7.0,
-        7.0,
-        7.0,
-        3.0,
-        7.0,
-        7.0,
-        7.0,
-        7.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-        3.0,
-    ],
-    dtype=np.float32,
-)
-
-PM01_ACTION_SCALE = np.array(
-    [
-        0.205,
-        0.27333334,
-        0.10166667,
-        0.205,
-        0.10166667,
-        0.10166667,
-        0.205,
-        0.27333334,
-        0.10166667,
-        0.205,
-        0.10166667,
-        0.10166667,
-        0.07625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-        0.190625,
-    ],
-    dtype=np.float32,
-)
-
 NAME_TO_MUJOCO_INDEX = {name: idx for idx, name in enumerate(PM01_JOINT_NAMES)}
 POLICY_TO_MUJOCO = np.array([NAME_TO_MUJOCO_INDEX[name] for name in PM01_POLICY_JOINT_NAMES], dtype=np.int64)
-PM01_DEFAULT_JOINT_POS_POLICY = PM01_DEFAULT_JOINT_POS[POLICY_TO_MUJOCO]
-PM01_ACTION_SCALE_POLICY = PM01_ACTION_SCALE[POLICY_TO_MUJOCO]
+
+
+@dataclass
+class PM01PlayConfig:
+    name: str
+    xml_path: Path
+    policy_path: Path
+    motion_file: Path
+    control_hz: float
+    sim_duration: float
+    warmup_duration: float
+    warmup_bias_threshold: float
+    warmup_target: str
+    startup_reference_hold_duration: float
+    reference_yaw_offset_deg: float
+    reference_z_offset: float
+    default_joint_pos: np.ndarray
+    kp: np.ndarray
+    kd: np.ndarray
+    action_scale: np.ndarray
+
+
+def resolve_config_path(path_str: str, config_dir: Path) -> Path:
+    path = Path(path_str)
+    if path.is_absolute():
+        return path
+    config_relative = (config_dir / path).resolve()
+    if config_relative.exists():
+        return config_relative
+    return (WORKSPACE_ROOT / path).resolve()
+
+
+def _require_joint_vector(data: dict, key: str) -> np.ndarray:
+    value = np.asarray(data[key], dtype=np.float32)
+    if value.shape != (len(PM01_JOINT_NAMES),):
+        raise ValueError(
+            f"Config key '{key}' must have {len(PM01_JOINT_NAMES)} values in MuJoCo joint order; got shape {value.shape}."
+        )
+    return value
+
+
+def load_play_config(config_path: Path) -> PM01PlayConfig:
+    config_path = config_path.resolve()
+    with config_path.open("r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f)
+
+    if not isinstance(raw, dict):
+        raise ValueError(f"Invalid config format in {config_path}: expected a YAML mapping.")
+
+    config_dir = config_path.parent
+    return PM01PlayConfig(
+        name=str(raw.get("name", config_path.stem)),
+        xml_path=resolve_config_path(raw["xml_path"], config_dir),
+        policy_path=resolve_config_path(raw["policy_path"], config_dir),
+        motion_file=resolve_config_path(raw["motion_file"], config_dir),
+        control_hz=float(raw.get("control_hz", 50.0)),
+        sim_duration=float(raw.get("sim_duration", 12.0)),
+        warmup_duration=float(raw.get("warmup_duration", 2.0)),
+        warmup_bias_threshold=float(raw.get("warmup_bias_threshold", 1.5)),
+        warmup_target=str(raw.get("warmup_target", "reference_first_frame")),
+        startup_reference_hold_duration=float(raw.get("startup_reference_hold_duration", 0.0)),
+        reference_yaw_offset_deg=float(raw.get("reference_yaw_offset_deg", REFERENCE_YAW_OFFSET_DEG)),
+        reference_z_offset=float(raw.get("reference_z_offset", 0.0)),
+        default_joint_pos=_require_joint_vector(raw, "default_joint_pos"),
+        kp=_require_joint_vector(raw, "kp"),
+        kd=_require_joint_vector(raw, "kd"),
+        action_scale=_require_joint_vector(raw, "action_scale"),
+    )
+
+
+def _rename_subtree(elem: ET.Element, prefix: str) -> None:
+    for node in elem.iter():
+        for key in ("name", "joint", "site", "target", "body1", "body2"):
+            if key in node.attrib:
+                node.attrib[key] = prefix + node.attrib[key]
+        if node.tag == "freejoint":
+            node.attrib["name"] = prefix + "freejoint"
+
+
+def _prepare_ghost_subtree(body_elem: ET.Element) -> ET.Element:
+    ghost = ET.fromstring(ET.tostring(body_elem, encoding="unicode"))
+    _rename_subtree(ghost, GHOST_PREFIX)
+    ghost.attrib["name"] = GHOST_PREFIX + body_elem.attrib["name"]
+
+    for parent in ghost.iter():
+        children = list(parent)
+        for child in children:
+            if child.tag == "geom":
+                if "mesh" not in child.attrib:
+                    parent.remove(child)
+                    continue
+                child.attrib["contype"] = "0"
+                child.attrib["conaffinity"] = "0"
+                child.attrib["group"] = "1"
+                child.attrib["rgba"] = "0.2 0.6 1.0 0.22"
+    return ghost
+
+
+def create_augmented_pm01_xml(src_xml: Path) -> Path:
+    base_model = mujoco.MjModel.from_xml_path(str(src_xml))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="pm01_ghost_"))
+    expanded_xml = tmp_dir / "expanded.xml"
+    mujoco.mj_saveLastXML(str(expanded_xml), base_model)
+
+    tree = ET.parse(expanded_xml)
+    root = tree.getroot()
+    worldbody = root.find("worldbody")
+    if worldbody is None:
+        raise RuntimeError("MuJoCo XML has no worldbody.")
+
+    base_body = None
+    for child in worldbody.findall("body"):
+        if child.attrib.get("name") == "LINK_BASE":
+            base_body = child
+            break
+    if base_body is None:
+        raise RuntimeError("LINK_BASE not found in MuJoCo XML worldbody.")
+
+    ghost_body = _prepare_ghost_subtree(base_body)
+    worldbody.append(ghost_body)
+
+    augmented_xml = tmp_dir / "pm01_with_ghost.xml"
+    tree.write(augmented_xml, encoding="unicode")
+    return augmented_xml
 
 
 def quat_normalize(quat_wxyz: np.ndarray) -> np.ndarray:
@@ -218,6 +226,26 @@ def quat_to_rotmat(quat_wxyz: np.ndarray) -> np.ndarray:
         ],
         dtype=np.float64,
     )
+
+
+def quat_mul(q1_wxyz: np.ndarray, q2_wxyz: np.ndarray) -> np.ndarray:
+    w1, x1, y1, z1 = np.asarray(q1_wxyz, dtype=np.float64)
+    w2, x2, y2, z2 = np.asarray(q2_wxyz, dtype=np.float64)
+    return np.array(
+        [
+            w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+            w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+            w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+            w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
+        ],
+        dtype=np.float64,
+    )
+
+
+def yaw_quat_wxyz(yaw_deg: float) -> np.ndarray:
+    yaw_rad = np.deg2rad(yaw_deg)
+    half = 0.5 * yaw_rad
+    return np.array([np.cos(half), 0.0, 0.0, np.sin(half)], dtype=np.float64)
 
 
 def rotmat_to_rot6d(rotmat: np.ndarray) -> np.ndarray:
@@ -260,30 +288,52 @@ def quintic_interpolate(
     return q.astype(np.float32), qd.astype(np.float32)
 
 
+def load_motion_first_frame(motion_file: Path) -> dict[str, np.ndarray]:
+    data = np.load(motion_file)
+    required = ("joint_pos", "body_pos_w", "body_quat_w")
+    missing = [key for key in required if key not in data]
+    if missing:
+        raise KeyError(f"Motion file {motion_file} is missing keys: {missing}")
+    return {
+        "joint_pos": np.asarray(data["joint_pos"][0], dtype=np.float32),
+        "body_pos_w": np.asarray(data["body_pos_w"][0], dtype=np.float32),
+        "body_quat_w": np.asarray(data["body_quat_w"][0], dtype=np.float32),
+    }
+
+
 class PM01MujocoPlayer:
     def __init__(
         self,
-        xml_path: Path,
-        policy_path: Path,
-        decimation: int,
-        sim_duration: float,
+        config: PM01PlayConfig,
         headless: bool,
-        warmup_duration: float,
-        warmup_bias_threshold: float,
-        hang_height: float,
-        lowering_speed: float,
     ):
-        self.xml_path = xml_path
-        self.policy_path = policy_path
-        self.decimation = decimation
-        self.sim_duration = sim_duration
+        self.config = config
+        self.xml_path = config.xml_path
+        self.policy_path = config.policy_path
+        self.motion_file = config.motion_file
         self.headless = headless
-        self.warmup_duration = warmup_duration
-        self.warmup_bias_threshold = warmup_bias_threshold
+        self.sim_duration = config.sim_duration
+        self.warmup_duration = config.warmup_duration
+        self.warmup_bias_threshold = config.warmup_bias_threshold
+        self.reference_yaw_offset_deg = config.reference_yaw_offset_deg
+        self.reference_z_offset = config.reference_z_offset
+        self.reference_world_quat_offset = yaw_quat_wxyz(config.reference_yaw_offset_deg)
+        self.reference_world_rot_offset = quat_to_rotmat(self.reference_world_quat_offset)
 
-        self.model = mujoco.MjModel.from_xml_path(str(xml_path))
+        self.runtime_xml_path = create_augmented_pm01_xml(self.xml_path)
+        self.model = mujoco.MjModel.from_xml_path(str(self.runtime_xml_path))
         self.data = mujoco.MjData(self.model)
-        self.session = ort.InferenceSession(str(policy_path), providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(str(self.policy_path), providers=["CPUExecutionProvider"])
+        self.motion_first_frame = self.align_motion_first_frame(load_motion_first_frame(self.motion_file))
+        self.control_dt = 1.0 / self.config.control_hz
+        self.decimation = max(1, int(round(self.control_dt / self.model.opt.timestep)))
+        self.control_dt = self.decimation * self.model.opt.timestep
+        self.default_joint_pos = self.config.default_joint_pos.astype(np.float32)
+        self.kp = self.config.kp.astype(np.float32)
+        self.kd = self.config.kd.astype(np.float32)
+        self.action_scale = self.config.action_scale.astype(np.float32)
+        self.default_joint_pos_policy = self.default_joint_pos[POLICY_TO_MUJOCO]
+        self.action_scale_policy = self.action_scale[POLICY_TO_MUJOCO]
 
         self.num_joints = len(PM01_JOINT_NAMES)
         if self.model.nq < 7 + self.num_joints:
@@ -293,57 +343,107 @@ class PM01MujocoPlayer:
 
         self.qpos0 = self.data.qpos.copy()
         self.qvel0 = self.data.qvel.copy()
+        ghost_body_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, f"{GHOST_PREFIX}LINK_BASE")
+        if ghost_body_id < 0:
+            raise RuntimeError("ghost_LINK_BASE was not found in the augmented MuJoCo model.")
+        ghost_root_joint_id = int(self.model.body_jntadr[ghost_body_id])
+        if ghost_root_joint_id < 0:
+            raise RuntimeError("ghost_LINK_BASE has no root joint in the augmented MuJoCo model.")
+        self.ghost_root_qposadr = int(self.model.jnt_qposadr[ghost_root_joint_id])
+        self.ghost_root_dofadr = int(self.model.jnt_dofadr[ghost_root_joint_id])
+        self.ghost_joint_qposadr = np.array(
+            [int(self.model.joint(f"{GHOST_PREFIX}{name}").qposadr[0]) for name in PM01_JOINT_NAMES], dtype=np.int64
+        )
+        self.ghost_joint_dofadr = np.array(
+            [int(self.model.joint(f"{GHOST_PREFIX}{name}").dofadr[0]) for name in PM01_JOINT_NAMES], dtype=np.int64
+        )
 
         self.last_action = np.zeros(self.num_joints, dtype=np.float32)
         self.time_step = 0
-        self.target_pos = PM01_DEFAULT_JOINT_POS.copy()
+        self.target_pos = self.default_joint_pos.copy()
         self.target_vel = np.zeros(self.num_joints, dtype=np.float32)
+        self.current_reference: dict[str, np.ndarray] | None = None
+        self.reference_init_joint_pos_mujoco = self.default_joint_pos.copy()
+        self.startup_reference_hold_steps = max(0, int(round(self.config.startup_reference_hold_duration / self.control_dt)))
+        self.remaining_reference_hold_steps = self.startup_reference_hold_steps
 
-        self.mode = "hang_warmup"  # hang_warmup / hang_ready / policy
+        self.base_lock_enabled = False
+        self.mode = "ground_warmup"  # ground_warmup / policy
+        self.base_lock_xy = True
+        self.base_lock_ori = True
+        self.base_lock_pos_w = np.zeros(3, dtype=np.float64)
+        self.base_lock_quat_wxyz = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
 
-        self.hang_enabled = True
-        self.hang_height = hang_height
-        self.hang_xy_lock = True
-        self.hang_yaw_lock = True
-        self.hang_pos_w = np.zeros(3, dtype=np.float64)
-        self.hang_quat_wxyz = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
+        if abs(self.control_dt - TRAIN_POLICY_DT) > 1e-6:
+            print(
+                f"[WARN] MuJoCo control_dt={self.control_dt:.4f}s differs from training policy dt={TRAIN_POLICY_DT:.4f}s. "
+                "Reference playback speed will not match IsaacLab."
+            )
 
-        self.lowering_speed = lowering_speed
-        self.lowering_command = 0.0  # -1 lower, +1 raise, 0 stop
+    def align_reference_frame(self, reference: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+        aligned = dict(reference)
 
-    def initialize_hang_pose(self) -> None:
+        if "body_pos_w" in aligned:
+            body_pos_w = np.asarray(aligned["body_pos_w"], dtype=np.float64)
+            body_pos_w = body_pos_w @ self.reference_world_rot_offset.T
+            body_pos_w[:, 2] += self.reference_z_offset
+            aligned["body_pos_w"] = body_pos_w.astype(np.float32)
+
+        if "body_quat_w" in aligned:
+            body_quat_w = np.asarray(aligned["body_quat_w"], dtype=np.float64)
+            aligned["body_quat_w"] = np.stack(
+                [quat_normalize(quat_mul(self.reference_world_quat_offset, quat)) for quat in body_quat_w],
+                axis=0,
+            ).astype(np.float32)
+
+        return aligned
+
+    def align_motion_first_frame(self, frame: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+        aligned = dict(frame)
+        body_pos = np.asarray(frame["body_pos_w"], dtype=np.float64)
+        body_pos = body_pos @ self.reference_world_rot_offset.T
+        body_pos[:, 2] += self.reference_z_offset
+        aligned["body_pos_w"] = body_pos.astype(np.float32)
+        body_quat = np.asarray(frame["body_quat_w"], dtype=np.float64)
+        aligned["body_quat_w"] = np.stack(
+            [quat_normalize(quat_mul(self.reference_world_quat_offset, quat)) for quat in body_quat],
+            axis=0,
+        ).astype(np.float32)
+        aligned["joint_pos"] = np.asarray(frame["joint_pos"], dtype=np.float32)
+        return aligned
+
+    def initialize_base_lock_pose(self) -> None:
         qpos = self.data.qpos.copy()
-        self.hang_pos_w = qpos[:3].astype(np.float64)
-        self.hang_pos_w[2] = max(float(self.hang_pos_w[2]), self.hang_height)
-        self.hang_quat_wxyz = quat_normalize(qpos[3:7]).astype(np.float64)
+        self.base_lock_pos_w = qpos[:3].astype(np.float64)
+        self.base_lock_quat_wxyz = quat_normalize(qpos[3:7]).astype(np.float64)
+        self.base_lock_enabled = True
 
-        self.data.qpos[:3] = self.hang_pos_w
-        self.data.qpos[3:7] = self.hang_quat_wxyz
+        self.data.qpos[:3] = self.base_lock_pos_w
+        self.data.qpos[3:7] = self.base_lock_quat_wxyz
         self.data.qvel[:6] = 0.0
         mujoco.mj_forward(self.model, self.data)
 
-    def apply_hang_constraint(self) -> None:
-        if not self.hang_enabled:
+    def configure_viewer_camera(self, viewer) -> None:
+        root_pos = self.data.qpos[:3].astype(np.float64)
+        viewer.cam.lookat[:] = root_pos
+        viewer.cam.distance = 2.8
+        viewer.cam.azimuth = 140.0
+        viewer.cam.elevation = -18.0
+
+    def apply_base_lock(self) -> None:
+        if not self.base_lock_enabled:
             return
 
-        if self.hang_xy_lock:
-            self.data.qpos[0] = self.hang_pos_w[0]
-            self.data.qpos[1] = self.hang_pos_w[1]
+        if self.base_lock_xy:
+            self.data.qpos[0] = self.base_lock_pos_w[0]
+            self.data.qpos[1] = self.base_lock_pos_w[1]
 
-        self.data.qpos[2] = self.hang_pos_w[2]
+        self.data.qpos[2] = self.base_lock_pos_w[2]
 
-        if self.hang_yaw_lock:
-            self.data.qpos[3:7] = self.hang_quat_wxyz
+        if self.base_lock_ori:
+            self.data.qpos[3:7] = self.base_lock_quat_wxyz
 
         self.data.qvel[:6] = 0.0
-
-    def update_hang_target(self) -> None:
-        if not self.hang_enabled:
-            return
-
-        dt = self.model.opt.timestep
-        self.hang_pos_w[2] += self.lowering_command * self.lowering_speed * dt
-        self.hang_pos_w[2] = float(np.clip(self.hang_pos_w[2], 0.60, 1.20))
 
     def run_policy(self, obs: np.ndarray, time_step: int) -> dict[str, np.ndarray]:
         outputs = self.session.run(
@@ -401,7 +501,7 @@ class PM01MujocoPlayer:
                 motion_anchor_ori_b,
                 base_lin_vel_b,
                 base_ang_vel_b,
-                joint_pos - PM01_DEFAULT_JOINT_POS_POLICY,
+                joint_pos - self.default_joint_pos_policy,
                 joint_vel,
                 self.last_action,
             ],
@@ -409,21 +509,49 @@ class PM01MujocoPlayer:
         )
 
     def step_controller(self) -> None:
-        reference = self.run_policy(np.zeros(135, dtype=np.float32), self.time_step)
+        if self.remaining_reference_hold_steps > 0:
+            self.current_reference = {
+                "joint_pos": self.motion_first_frame["joint_pos"],
+                "body_pos_w": self.motion_first_frame["body_pos_w"],
+                "body_quat_w": self.motion_first_frame["body_quat_w"],
+            }
+            self.target_pos = self.reference_init_joint_pos_mujoco.copy()
+            self.target_vel = np.zeros(self.num_joints, dtype=np.float32)
+            self.remaining_reference_hold_steps -= 1
+            return
+
+        reference = self.align_reference_frame(self.run_policy(np.zeros(135, dtype=np.float32), self.time_step))
         obs = self.build_observation(reference)
         policy_out = self.run_policy(obs, self.time_step)
+        self.current_reference = reference
 
         self.last_action = policy_out["actions"].astype(np.float32)
-        target_pos_policy = PM01_DEFAULT_JOINT_POS_POLICY + PM01_ACTION_SCALE_POLICY * self.last_action
-        self.target_pos = PM01_DEFAULT_JOINT_POS.copy()
+        target_pos_policy = self.default_joint_pos_policy + self.action_scale_policy * self.last_action
+        self.target_pos = self.default_joint_pos.copy()
         self.target_vel = np.zeros(self.num_joints, dtype=np.float32)
         self.target_pos[POLICY_TO_MUJOCO] = target_pos_policy
         self.time_step += 1
 
+    def apply_reference_ghost(self) -> None:
+        if self.current_reference is None:
+            return
+
+        ref_root_pos = self.current_reference["body_pos_w"][0].astype(np.float64)
+        ref_root_quat = quat_normalize(self.current_reference["body_quat_w"][0]).astype(np.float64)
+        ref_joint_policy = self.current_reference["joint_pos"].astype(np.float64)
+        ref_joint_mujoco = np.zeros(self.num_joints, dtype=np.float64)
+        ref_joint_mujoco[POLICY_TO_MUJOCO] = ref_joint_policy
+
+        self.data.qpos[self.ghost_root_qposadr : self.ghost_root_qposadr + 3] = ref_root_pos
+        self.data.qpos[self.ghost_root_qposadr + 3 : self.ghost_root_qposadr + 7] = ref_root_quat
+        self.data.qpos[self.ghost_joint_qposadr] = ref_joint_mujoco
+        self.data.qvel[self.ghost_root_dofadr : self.ghost_root_dofadr + 6] = 0.0
+        self.data.qvel[self.ghost_joint_dofadr] = 0.0
+
     def apply_pd(self) -> None:
         qpos = self.data.qpos[7 : 7 + self.num_joints]
         qvel = self.data.qvel[6 : 6 + self.num_joints]
-        torque = PM01_KP * (self.target_pos - qpos) + PM01_KD * (self.target_vel - qvel)
+        torque = self.kp * (self.target_pos - qpos) + self.kd * (self.target_vel - qvel)
 
         if self.model.nu >= self.num_joints:
             self.data.ctrl[: self.num_joints] = torque
@@ -433,12 +561,12 @@ class PM01MujocoPlayer:
     def reset_state(self) -> None:
         self.last_action.fill(0.0)
         self.time_step = 0
-        self.target_pos = PM01_DEFAULT_JOINT_POS.copy()
+        self.target_pos = self.default_joint_pos.copy()
         self.target_vel = np.zeros(self.num_joints, dtype=np.float32)
+        self.remaining_reference_hold_steps = self.startup_reference_hold_steps
 
-        self.mode = "hang_warmup"
-        self.hang_enabled = True
-        self.lowering_command = 0.0
+        self.mode = "ground_warmup"
+        self.base_lock_enabled = False
 
         self.data.qpos[:] = self.qpos0
         self.data.qvel[:] = self.qvel0
@@ -446,12 +574,36 @@ class PM01MujocoPlayer:
             self.data.ctrl[:] = 0.0
         self.data.qfrc_applied[:] = 0.0
 
-        self.initialize_hang_pose()
+        ref_frame = self.motion_first_frame
+        ref_joint_policy = ref_frame["joint_pos"].astype(np.float32)
+        self.reference_init_joint_pos_mujoco = self.default_joint_pos.copy()
+        self.reference_init_joint_pos_mujoco[POLICY_TO_MUJOCO] = ref_joint_policy
+        ref_root_pos = ref_frame["body_pos_w"][0].astype(np.float64)
+        ref_root_quat = quat_normalize(ref_frame["body_quat_w"][0]).astype(np.float64)
+        self.data.qpos[:3] = ref_root_pos
+        self.data.qpos[3:7] = ref_root_quat
+        self.data.qvel[:6] = 0.0
+
+        self.current_reference = {
+            "joint_pos": ref_joint_policy,
+            "body_pos_w": ref_frame["body_pos_w"],
+            "body_quat_w": ref_frame["body_quat_w"],
+        }
+        self.initialize_base_lock_pose()
+        self.apply_reference_ghost()
         mujoco.mj_forward(self.model, self.data)
 
     def run_warmup(self, viewer=None) -> None:
         q_init = self.data.qpos[7 : 7 + self.num_joints].copy().astype(np.float32)
-        q_goal = PM01_DEFAULT_JOINT_POS.copy()
+        if self.config.warmup_target == "reference_first_frame":
+            q_goal = self.reference_init_joint_pos_mujoco.copy()
+        elif self.config.warmup_target == "default_joint_pos":
+            q_goal = self.default_joint_pos.copy()
+        else:
+            raise ValueError(
+                f"Unsupported warmup_target='{self.config.warmup_target}'. "
+                "Use 'reference_first_frame' or 'default_joint_pos'."
+            )
 
         max_bias = float(np.max(np.abs(q_init - q_goal)))
         if max_bias > self.warmup_bias_threshold:
@@ -464,7 +616,8 @@ class PM01MujocoPlayer:
 
         self.last_action.fill(0.0)
         self.time_step = 0
-        self.mode = "hang_warmup"
+        self.mode = "ground_warmup"
+        self.base_lock_enabled = True
 
         for step in range(total_steps):
             phase = min(step * self.model.opt.timestep, self.warmup_duration)
@@ -475,36 +628,47 @@ class PM01MujocoPlayer:
 
             if viewer is not None:
                 with viewer.lock():
+                    if self.base_lock_enabled:
+                        self.apply_base_lock()
+                        mujoco.mj_forward(self.model, self.data)
                     self.apply_pd()
                     mujoco.mj_step(self.model, self.data)
-                    self.apply_hang_constraint()
+                    if self.base_lock_enabled:
+                        self.apply_base_lock()
+                    self.apply_reference_ghost()
                     mujoco.mj_forward(self.model, self.data)
                 viewer.sync()
                 time.sleep(self.model.opt.timestep)
             else:
+                if self.base_lock_enabled:
+                    self.apply_base_lock()
+                    mujoco.mj_forward(self.model, self.data)
                 self.apply_pd()
                 mujoco.mj_step(self.model, self.data)
-                self.apply_hang_constraint()
+                if self.base_lock_enabled:
+                    self.apply_base_lock()
+                self.apply_reference_ghost()
                 mujoco.mj_forward(self.model, self.data)
 
         self.target_pos = q_goal.copy()
         self.target_vel = np.zeros_like(q_goal, dtype=np.float32)
-        self.mode = "hang_ready"
+        if self.base_lock_enabled:
+            self.data.qpos[7 : 7 + self.num_joints] = q_goal
+            self.data.qvel[6 : 6 + self.num_joints] = 0.0
+            self.apply_base_lock()
+            self.apply_reference_ghost()
+            mujoco.mj_forward(self.model, self.data)
+        self.base_lock_enabled = False
+        self.mode = "policy"
 
     def _single_step(self, sim_step: int) -> int:
-        if self.mode == "hang_ready":
-            self.update_hang_target()
-            self.apply_pd()
-            mujoco.mj_step(self.model, self.data)
-            self.apply_hang_constraint()
-            mujoco.mj_forward(self.model, self.data)
-            return sim_step + 1
-
         if self.mode == "policy":
             if sim_step % self.decimation == 0:
                 self.step_controller()
             self.apply_pd()
             mujoco.mj_step(self.model, self.data)
+            self.apply_reference_ghost()
+            mujoco.mj_forward(self.model, self.data)
             return sim_step + 1
 
         return sim_step
@@ -518,19 +682,13 @@ class PM01MujocoPlayer:
         self.reset_state()
 
         if self.headless:
-            print("[INFO] Hanging warmup to PM01_DEFAULT_JOINT_POS...")
+            print("[INFO] Ground warmup to configured default_joint_pos...")
             self.run_warmup(viewer=None)
-            print("[INFO] Warmup finished. Releasing hanger and entering policy...")
+            print("[INFO] Warmup finished. Entering policy...")
 
-            self.hang_enabled = False
-            self.lowering_command = 0.0
-            self.mode = "policy"
-
-            for sim_step in range(total_steps):
-                if sim_step % self.decimation == 0:
-                    self.step_controller()
-                self.apply_pd()
-                mujoco.mj_step(self.model, self.data)
+            sim_step = 0
+            while sim_step < total_steps:
+                sim_step = self._single_step(sim_step)
             return
 
         paused = False
@@ -556,30 +714,6 @@ class PM01MujocoPlayer:
             elif key == "w":
                 request_rewarmup = True
 
-            elif key == "j":
-                self.lowering_command = -1.0
-                print("[INFO] Lowering hanger")
-
-            elif key == "k":
-                self.lowering_command = +1.0
-                print("[INFO] Raising hanger")
-
-            elif key == "u":
-                self.lowering_command = 0.0
-                print("[INFO] Stop hanger motion")
-
-            elif key == "h":
-                self.hang_enabled = not self.hang_enabled
-                print(f"[INFO] Hang {'enabled' if self.hang_enabled else 'released'}")
-
-            elif key == "p":
-                self.hang_enabled = False
-                self.lowering_command = 0.0
-                self.mode = "policy"
-                self.time_step = 0
-                self.last_action.fill(0.0)
-                print("[INFO] Policy started")
-
             elif key == "s" and paused:
                 with viewer.lock():
                     sim_step = self._single_step(sim_step)
@@ -588,18 +722,16 @@ class PM01MujocoPlayer:
 
         with mujoco.viewer.launch_passive(self.model, self.data, key_callback=key_callback) as viewer:
             start = time.time()
+            with viewer.lock():
+                self.configure_viewer_camera(viewer)
+            viewer.sync()
 
-            print("[INFO] Hanging warmup to PM01_DEFAULT_JOINT_POS...")
+            print("[INFO] Ground warmup to configured default_joint_pos...")
             self.run_warmup(viewer=viewer)
-            print("[INFO] Warmup finished. Robot is hanging.")
+            print("[INFO] Warmup finished. Robot stays on ground.")
             print("[INFO] Keys:")
-            print("       j: lower hanger")
-            print("       k: raise hanger")
-            print("       u: stop hanger motion")
-            print("       p: release hanger and start policy")
-            print("       h: toggle hanger on/off")
             print("       r: reset and warmup again")
-            print("       w: re-hang and re-warmup")
+            print("       w: rerun warmup")
             print("       space: pause/resume")
             print("       s: single-step while paused")
 
@@ -609,6 +741,7 @@ class PM01MujocoPlayer:
                 if request_reset:
                     with viewer.lock():
                         self.reset_state()
+                        self.configure_viewer_camera(viewer)
                     request_reset = False
                     print("[INFO] Reset complete, re-running warmup...")
                     self.run_warmup(viewer=viewer)
@@ -618,11 +751,10 @@ class PM01MujocoPlayer:
 
                 if request_rewarmup:
                     with viewer.lock():
-                        self.hang_enabled = True
-                        self.lowering_command = 0.0
-                        self.initialize_hang_pose()
+                        self.base_lock_enabled = False
+                        self.initialize_base_lock_pose()
                     request_rewarmup = False
-                    print("[INFO] Re-hanging and re-running warmup...")
+                    print("[INFO] Re-running ground warmup...")
                     self.run_warmup(viewer=viewer)
                     viewer.sync()
                     time.sleep(0.01)
@@ -647,40 +779,58 @@ class PM01MujocoPlayer:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run PM01 ONNX policy in MuJoCo with hanging warmup + quintic PD interpolation."
+        description="Run PM01 ONNX policy in MuJoCo with YAML-configured 50Hz control aligned to IsaacLab training."
     )
-    parser.add_argument("--xml", type=Path, default=DEFAULT_XML_PATH, help="Path to PM01 MuJoCo XML.")
-    parser.add_argument("--policy", type=Path, default=DEFAULT_POLICY_PATH, help="Path to PM01 ONNX policy.")
-    parser.add_argument("--decimation", type=int, default=4, help="Policy update interval in sim steps.")
-    parser.add_argument("--sim-duration", type=float, default=12.0, help="Policy simulation duration in seconds.")
-    parser.add_argument("--warmup-duration", type=float, default=2.0, help="Quintic PD warmup duration in seconds.")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=DEFAULT_CONFIG_PATH,
+        help="YAML config for PM01 MuJoCo play. Examples: config/pm01/mujoco_play/fight.yaml or walk.yaml",
+    )
+    parser.add_argument("--sim-duration", type=float, default=None, help="Override simulation duration in seconds.")
+    parser.add_argument("--warmup-duration", type=float, default=None, help="Override quintic PD warmup duration.")
+    parser.add_argument("--control-hz", type=float, default=None, help="Override control frequency in Hz.")
     parser.add_argument(
         "--warmup-bias-threshold",
         type=float,
-        default=1.5,
-        help="Max allowed |current_joint - PM01_DEFAULT_JOINT_POS| before warning.",
+        default=None,
+        help="Override the warning threshold for |current_joint - configured default_joint_pos|.",
     )
-    parser.add_argument("--hang-height", type=float, default=0.95, help="Initial hanging base height.")
-    parser.add_argument("--lowering-speed", type=float, default=0.20, help="Hanger raising/lowering speed in m/s.")
+    parser.add_argument(
+        "--reference-yaw-offset-deg",
+        type=float,
+        default=None,
+        help="Override the world-frame yaw offset applied to the reference motion before ghost display and anchor observation.",
+    )
     parser.add_argument("--headless", action="store_true", help="Run without viewer.")
     args = parser.parse_args()
 
-    if not args.xml.is_file():
-        raise FileNotFoundError(f"MuJoCo XML not found: {args.xml}")
-    if not args.policy.is_file():
-        raise FileNotFoundError(f"ONNX policy not found: {args.policy}")
+    config = load_play_config(args.config)
+    if args.sim_duration is not None:
+        config.sim_duration = args.sim_duration
+    if args.warmup_duration is not None:
+        config.warmup_duration = args.warmup_duration
+    if args.control_hz is not None:
+        config.control_hz = args.control_hz
+    if args.warmup_bias_threshold is not None:
+        config.warmup_bias_threshold = args.warmup_bias_threshold
+    if args.reference_yaw_offset_deg is not None:
+        config.reference_yaw_offset_deg = args.reference_yaw_offset_deg
 
-    player = PM01MujocoPlayer(
-        xml_path=args.xml,
-        policy_path=args.policy,
-        decimation=args.decimation,
-        sim_duration=args.sim_duration,
-        headless=args.headless,
-        warmup_duration=args.warmup_duration,
-        warmup_bias_threshold=args.warmup_bias_threshold,
-        hang_height=args.hang_height,
-        lowering_speed=args.lowering_speed,
-    )
+    if not config.xml_path.is_file():
+        raise FileNotFoundError(f"MuJoCo XML not found: {config.xml_path}")
+    if not config.policy_path.is_file():
+        raise FileNotFoundError(f"ONNX policy not found: {config.policy_path}")
+    if not config.motion_file.is_file():
+        raise FileNotFoundError(f"Motion file not found: {config.motion_file}")
+
+    print(f"[INFO] Using PM01 play config: {config.name}")
+    print(f"[INFO]   XML: {config.xml_path}")
+    print(f"[INFO]   policy: {config.policy_path}")
+    print(f"[INFO]   motion: {config.motion_file}")
+    print(f"[INFO]   control_hz: {config.control_hz}")
+
+    player = PM01MujocoPlayer(config=config, headless=args.headless)
     player.run()
 
 

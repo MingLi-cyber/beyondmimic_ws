@@ -101,7 +101,13 @@ def _resolve_local_checkpoint(log_root_path: str, agent_cfg: RslRlOnPolicyRunner
 
 
 def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir: str) -> None:
-    if "PM01-Fight" not in task_name:
+    skill = None
+    if "PM01-Fight" in task_name:
+        skill = "fight"
+    elif "PM01-Walk" in task_name:
+        skill = "walk"
+
+    if skill is None:
         return
 
     target_dir = os.path.abspath(
@@ -113,7 +119,7 @@ def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir
             "motion_tracking_controller",
             "policy",
             "pm01",
-            "fight",
+            skill,
         )
     )
     os.makedirs(target_dir, exist_ok=True)

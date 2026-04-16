@@ -1,0 +1,52 @@
+name: walk
+xml_path: /home/dex/engineai_ros2_workspace-community/src/simulation/mujoco/assets/resource/pm_v2.xml
+policy_path: motion_tracking_controller/policy/pm01/walk/policy.onnx
+motion_file: whole_body_tracking/motions/walk_wander_pm01.npz
+control_hz: 50.0
+sim_duration: 22.0
+warmup_duration: 2.0
+warmup_bias_threshold: 1.5
+warmup_target: reference_first_frame
+startup_reference_hold_duration: 0.2
+reference_yaw_offset_deg: 90.0
+reference_z_offset: 0.05
+default_joint_pos:
+  [-0.1964, -0.0110, -0.0184,
+   0.2031, -0.0225, -0.0018,
+   -0.1513, -0.0070, -0.2501,
+   0.2055, -0.0902, 0.0,
+   -0.0607,
+   -0.2362, 1.6587, 0.0210,
+   -0.0617, -0.2928,
+   -0.2387, -1.6816, -0.1201,
+   -0.0431, 0.2067, 0.0]
+kp:
+  [200.0, 150.0, 150.0,
+   200.0, 150.0, 150.0,
+   200.0, 150.0, 150.0,
+   200.0, 150.0, 150.0,
+   200.0,
+   80.0, 80.0, 80.0,
+   80.0, 80.0,
+   80.0, 80.0, 80.0,
+   80.0, 80.0, 80.0]
+kd:
+  [7.0, 3.0, 7.0,
+   7.0, 7.0, 7.0,
+   7.0, 3.0, 7.0,
+   7.0, 7.0, 7.0,
+   3.0,
+   3.0, 3.0, 3.0,
+   3.0, 3.0,
+   3.0, 3.0, 3.0,
+   3.0, 3.0, 3.0]
+action_scale:
+  [0.205, 0.27333334, 0.10166667,
+   0.205, 0.10166667, 0.10166667,
+   0.205, 0.27333334, 0.10166667,
+   0.205, 0.10166667, 0.10166667,
+   0.07625,
+   0.190625, 0.190625, 0.190625,
+   0.190625, 0.190625,
+   0.190625, 0.190625, 0.190625,
+   0.190625, 0.190625, 0.190625]
