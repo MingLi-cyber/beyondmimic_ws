@@ -27,14 +27,23 @@ import whole_body_tracking.tasks.tracking.mdp as mdp
 # Scene definition
 ##
 
+# VELOCITY_RANGE = {
+#     "x": (-0.5, 0.5),
+#     "y": (-0.5, 0.5),
+#     "z": (-0.2, 0.2),
+#     "roll": (-0.52, 0.52),
+#     "pitch": (-0.52, 0.52),
+#     "yaw": (-0.78, 0.78),
+# }
 VELOCITY_RANGE = {
-    "x": (-0.5, 0.5),
-    "y": (-0.5, 0.5),
-    "z": (-0.2, 0.2),
+    "x": (-2.5, 2.5),
+    "y": (-2.5, 2.5),
+    "z": (-2.0, 2.0),
     "roll": (-0.52, 0.52),
     "pitch": (-0.52, 0.52),
     "yaw": (-0.78, 0.78),
 }
+
 
 
 @configclass
@@ -190,7 +199,7 @@ class EventCfg:
     push_robot = EventTerm(
         func=mdp.push_by_setting_velocity,
         mode="interval",
-        interval_range_s=(1.0, 3.0),
+        interval_range_s=(1.0, 2.0),
         params={"velocity_range": VELOCITY_RANGE},
     )
 
