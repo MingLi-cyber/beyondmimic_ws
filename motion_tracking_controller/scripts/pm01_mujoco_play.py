@@ -18,6 +18,9 @@ try:
 except ImportError:
     mujoco.viewer = None
 
+# Standard PM01 MuJoCo player for full-observation policies.
+# This script matches policies trained with Tracking-Flat-PM01-v0 / Fight / Walk-Play style
+# setups where the policy observation includes motion_anchor_pos_b and base_lin_vel.
 
 WORKSPACE_ROOT = Path("/home/dex/beyondmimic_ws")
 DEFAULT_CONFIG_PATH = WORKSPACE_ROOT / "motion_tracking_controller" / "config" / "pm01" / "mujoco_play" / "fight.yaml"
@@ -306,12 +309,14 @@ class PM01MujocoPlayer:
         self,
         config: PM01PlayConfig,
         headless: bool,
+        show_ghost: bool = True,
     ):
         self.config = config
         self.xml_path = config.xml_path
         self.policy_path = config.policy_path
         self.motion_file = config.motion_file
         self.headless = headless
+        self.show_ghost = show_ghost
         self.sim_duration = config.sim_duration
         self.warmup_duration = config.warmup_duration
         self.warmup_bias_threshold = config.warmup_bias_threshold
@@ -324,6 +329,7 @@ class PM01MujocoPlayer:
         self.model = mujoco.MjModel.from_xml_path(str(self.runtime_xml_path))
         self.data = mujoco.MjData(self.model)
         self.session = ort.InferenceSession(str(self.policy_path), providers=["CPUExecutionProvider"])
+        self.obs_dim = int(self.session.get_inputs()[0].shape[1])
         self.motion_first_frame = self.align_motion_first_frame(load_motion_first_frame(self.motion_file))
         self.control_dt = 1.0 / self.config.control_hz
         self.decimation = max(1, int(round(self.control_dt / self.model.opt.timestep)))
@@ -373,6 +379,7 @@ class PM01MujocoPlayer:
         self.base_lock_ori = True
         self.base_lock_pos_w = np.zeros(3, dtype=np.float64)
         self.base_lock_quat_wxyz = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float64)
+        self.playback_speed = 1.0
 
         if abs(self.control_dt - TRAIN_POLICY_DT) > 1e-6:
             print(
@@ -446,6 +453,8 @@ class PM01MujocoPlayer:
         self.data.qvel[:6] = 0.0
 
     def run_policy(self, obs: np.ndarray, time_step: int) -> dict[str, np.ndarray]:
+        # The exported ONNX takes the current observation plus a motion time-step index.
+        # Besides actions, it also returns the reference motion state for that time-step.
         outputs = self.session.run(
             None,
             {
@@ -495,14 +504,18 @@ class PM01MujocoPlayer:
 
         return np.concatenate(
             [
+                # command
                 ref_joint_pos,
                 ref_joint_vel,
+                # full-observation terms
                 motion_anchor_pos_b,
                 motion_anchor_ori_b,
                 base_lin_vel_b,
                 base_ang_vel_b,
+                # robot state
                 joint_pos - self.default_joint_pos_policy,
                 joint_vel,
+                # previous action
                 self.last_action,
             ],
             dtype=np.float32,
@@ -520,7 +533,10 @@ class PM01MujocoPlayer:
             self.remaining_reference_hold_steps -= 1
             return
 
-        reference = self.align_reference_frame(self.run_policy(np.zeros(135, dtype=np.float32), self.time_step))
+        # First query the reference motion at the current time-step, then build the
+        # observation from the robot state and that reference, and finally ask the
+        # policy for the next action.
+        reference = self.align_reference_frame(self.run_policy(np.zeros(self.obs_dim, dtype=np.float32), self.time_step))
         obs = self.build_observation(reference)
         policy_out = self.run_policy(obs, self.time_step)
         self.current_reference = reference
@@ -533,7 +549,7 @@ class PM01MujocoPlayer:
         self.time_step += 1
 
     def apply_reference_ghost(self) -> None:
-        if self.current_reference is None:
+        if (not self.show_ghost) or self.current_reference is None:
             return
 
         ref_root_pos = self.current_reference["body_pos_w"][0].astype(np.float64)
@@ -594,6 +610,9 @@ class PM01MujocoPlayer:
         mujoco.mj_forward(self.model, self.data)
 
     def run_warmup(self, viewer=None) -> None:
+        # Warmup moves the robot from the XML/default pose to the configured initial
+        # target pose before the policy starts, so policy rollout does not begin from
+        # an arbitrary MuJoCo reset pose.
         q_init = self.data.qpos[7 : 7 + self.num_joints].copy().astype(np.float32)
         if self.config.warmup_target == "reference_first_frame":
             q_goal = self.reference_init_joint_pos_mujoco.copy()
@@ -695,9 +714,10 @@ class PM01MujocoPlayer:
         request_reset = False
         request_rewarmup = False
         sim_step = 0
+        playback_step_carry = 0.0
 
         def key_callback(keycode: int) -> None:
-            nonlocal paused, request_reset, request_rewarmup, sim_step
+            nonlocal paused, request_reset, request_rewarmup, sim_step, playback_step_carry
 
             try:
                 key = chr(keycode).lower()
@@ -720,6 +740,16 @@ class PM01MujocoPlayer:
                 viewer.sync()
                 print("[INFO] Step once while paused")
 
+            elif key in ("+", "="):
+                self.playback_speed = min(self.playback_speed * 1.25, 240.0)
+                playback_step_carry = 0.0
+                print(f"[INFO] Playback speed: {self.playback_speed:.2f}x")
+
+            elif key in ("-", "_"):
+                self.playback_speed = max(self.playback_speed / 1.25, 0.1)
+                playback_step_carry = 0.0
+                print(f"[INFO] Playback speed: {self.playback_speed:.2f}x")
+
         with mujoco.viewer.launch_passive(self.model, self.data, key_callback=key_callback) as viewer:
             start = time.time()
             with viewer.lock():
@@ -734,6 +764,7 @@ class PM01MujocoPlayer:
             print("       w: rerun warmup")
             print("       space: pause/resume")
             print("       s: single-step while paused")
+            print("       +/-: decrease/increase playback speed")
 
             while viewer.is_running() and sim_step < total_steps:
                 t0 = time.time()
@@ -743,6 +774,7 @@ class PM01MujocoPlayer:
                         self.reset_state()
                         self.configure_viewer_camera(viewer)
                     request_reset = False
+                    playback_step_carry = 0.0
                     print("[INFO] Reset complete, re-running warmup...")
                     self.run_warmup(viewer=viewer)
                     viewer.sync()
@@ -754,6 +786,7 @@ class PM01MujocoPlayer:
                         self.base_lock_enabled = False
                         self.initialize_base_lock_pose()
                     request_rewarmup = False
+                    playback_step_carry = 0.0
                     print("[INFO] Re-running ground warmup...")
                     self.run_warmup(viewer=viewer)
                     viewer.sync()
@@ -761,8 +794,14 @@ class PM01MujocoPlayer:
                     continue
 
                 if not paused:
+                    playback_step_carry += self.playback_speed
+                    steps_this_tick = int(playback_step_carry)
+                    playback_step_carry -= steps_this_tick
                     with viewer.lock():
-                        sim_step = self._single_step(sim_step)
+                        for _ in range(steps_this_tick):
+                            if sim_step >= total_steps:
+                                break
+                            sim_step = self._single_step(sim_step)
 
                 viewer.sync()
 
@@ -770,7 +809,15 @@ class PM01MujocoPlayer:
                     time.sleep(0.01)
                     continue
 
-                sleep_time = self.model.opt.timestep - (time.time() - t0)
+                if self.playback_speed >= 1.0:
+                    # When playback_speed > 1, speed comes from stepping multiple sim
+                    # steps per viewer tick rather than only shortening sleep time.
+                    target_wall_dt = self.model.opt.timestep
+                else:
+                    # For slow motion, keep the sim step count sparse and stretch wall
+                    # time between viewer updates.
+                    target_wall_dt = self.model.opt.timestep / self.playback_speed
+                sleep_time = target_wall_dt - (time.time() - t0)
                 if sleep_time > 0:
                     time.sleep(sleep_time)
 
@@ -802,6 +849,7 @@ def main() -> None:
         default=None,
         help="Override the world-frame yaw offset applied to the reference motion before ghost display and anchor observation.",
     )
+    parser.add_argument("--no-ghost", action="store_true", help="Disable rendering the reference ghost robot.")
     parser.add_argument("--headless", action="store_true", help="Run without viewer.")
     args = parser.parse_args()
 
@@ -830,7 +878,7 @@ def main() -> None:
     print(f"[INFO]   motion: {config.motion_file}")
     print(f"[INFO]   control_hz: {config.control_hz}")
 
-    player = PM01MujocoPlayer(config=config, headless=args.headless)
+    player = PM01MujocoPlayer(config=config, headless=args.headless, show_ghost=not args.no_ghost)
     player.run()
 
 

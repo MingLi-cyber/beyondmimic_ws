@@ -1,6 +1,6 @@
 name: walk
 xml_path: /home/dex/engineai_ros2_workspace-community/src/simulation/mujoco/assets/resource/pm_v2.xml
-policy_path: motion_tracking_controller/policy/pm01/walk/policy.onnx
+policy_path: motion_tracking_controller/policy/pm01/walk/flat/policy.onnx
 motion_file: whole_body_tracking/motions/walk_wander_pm01.npz
 control_hz: 50.0
 sim_duration: 22.0

@@ -100,15 +100,37 @@ def _resolve_local_checkpoint(log_root_path: str, agent_cfg: RslRlOnPolicyRunner
     return resume_path
 
 
-def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir: str) -> None:
-    skill = None
-    if "PM01-Fight" in task_name:
-        skill = "fight"
-    elif "PM01-Walk" in task_name:
-        skill = "walk"
+def _pm01_policy_export_dirs_from_task(task_name: str) -> tuple[str, str] | None:
+    prefix = "Tracking-Flat-PM01"
+    if not task_name.startswith(prefix):
+        return None
 
-    if skill is None:
+    suffix = task_name[len(prefix) :]
+    if suffix.startswith("-"):
+        suffix = suffix[1:]
+    if suffix.endswith("-v0"):
+        suffix = suffix[:-3]
+    if suffix.endswith("-Play"):
+        suffix = suffix[:-5]
+
+    parts = [part for part in suffix.split("-") if part]
+    if parts and parts[0] == "Fight":
+        category = "fight"
+        parts = parts[1:]
+    else:
+        category = "walk"
+        if parts and parts[0] == "Walk":
+            parts = parts[1:]
+
+    variant = "flat" if not parts else "_".join(part.lower() for part in parts)
+    return category, variant
+
+
+def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir: str) -> None:
+    export_dirs = _pm01_policy_export_dirs_from_task(task_name)
+    if export_dirs is None:
         return
+    category, variant = export_dirs
 
     target_dir = os.path.abspath(
         os.path.join(
@@ -119,7 +141,8 @@ def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir
             "motion_tracking_controller",
             "policy",
             "pm01",
-            skill,
+            category,
+            variant,
         )
     )
     os.makedirs(target_dir, exist_ok=True)
