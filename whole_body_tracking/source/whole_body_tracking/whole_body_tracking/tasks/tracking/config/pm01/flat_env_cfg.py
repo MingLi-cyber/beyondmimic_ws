@@ -25,8 +25,8 @@ PUSH_VELOCITY_SCHEDULE = [
     (
         0,
         {
-            "x": (-0.35, 0.35),
-            "y": (-0.35, 0.35),
+            "x": (-0.5, 0.5),
+            "y": (-0.5, 0.5),
             "z": (0.0, 0.0),
             "roll": (-0.06, 0.06),
             "pitch": (-0.06, 0.06),
@@ -34,10 +34,10 @@ PUSH_VELOCITY_SCHEDULE = [
         },
     ),
     (
-        120_000,
+        20_000,
         {
-            "x": (-0.75, 0.75),
-            "y": (-0.75, 0.75),
+            "x": (-1.0, 1.0),
+            "y": (-1.0, 1.0),
             "z": (0.0, 0.0),
             "roll": (-0.10, 0.10),
             "pitch": (-0.10, 0.10),
@@ -45,10 +45,10 @@ PUSH_VELOCITY_SCHEDULE = [
         },
     ),
     (
-        300_000,
+        40_000,
         {
-            "x": (-1.2, 1.2),
-            "y": (-1.2, 1.2),
+            "x": (-1.5, 1.5),
+            "y": (-1.5, 1.5),
             "z": (0.0, 0.0),
             "roll": (-0.14, 0.14),
             "pitch": (-0.14, 0.14),
@@ -56,10 +56,10 @@ PUSH_VELOCITY_SCHEDULE = [
         },
     ),
     (
-        520_000,
+        60_000,
         {
-            "x": (-1.8, 1.8),
-            "y": (-1.8, 1.8),
+            "x": (-2.5, 2.5),
+            "y": (-2.5, 2.5),
             "z": (0.0, 0.0),
             "roll": (-0.18, 0.18),
             "pitch": (-0.18, 0.18),
@@ -70,9 +70,9 @@ PUSH_VELOCITY_SCHEDULE = [
 
 PUSH_INTERVAL_SCHEDULE = [
     (0, (6.0, 8.0)),
-    (120_000, (4.0, 6.0)),
-    (300_000, (3.0, 4.5)),
-    (520_000, (2.0, 3.0)),
+    (20_000, (4.0, 6.0)),
+    (40_000, (3.0, 4.5)),
+    (60_000, (2.0, 3.0)),
 ]
 
 
@@ -114,6 +114,7 @@ class PM01FlatEnvCfg(TrackingEnvCfg):
         self.terminations.ee_body_pos.params["body_names"] = list(PM01_ALLOWED_CONTACT_BODY_NAMES)
 
 
+
 @configclass
 class PM01FlatWoStateEstimationEnvCfg(PM01FlatEnvCfg):
     def __post_init__(self):
@@ -121,7 +122,6 @@ class PM01FlatWoStateEstimationEnvCfg(PM01FlatEnvCfg):
         self.commands.motion.motion_file = DEFAULT_MOTION_FILE
         self.observations.policy.motion_anchor_pos_b = None
         self.observations.policy.base_lin_vel = None
-
 
 @configclass
 class PM01PushRobustEnvCfg(PM01FlatWoStateEstimationEnvCfg):
