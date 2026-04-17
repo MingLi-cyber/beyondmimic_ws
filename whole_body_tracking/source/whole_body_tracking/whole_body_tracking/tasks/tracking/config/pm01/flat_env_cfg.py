@@ -77,7 +77,7 @@ PUSH_INTERVAL_SCHEDULE = [
 
 SELF_COLLISION_SCHEDULE = [
     (0, False),
-    (2_000, True),
+    (48_000, True),
 ]
 
 

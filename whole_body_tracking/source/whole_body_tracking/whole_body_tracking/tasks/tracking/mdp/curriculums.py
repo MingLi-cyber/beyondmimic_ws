@@ -66,17 +66,12 @@ def apply_self_collision_schedule(
     if target is None:
         return {"self_collision_enabled": -1}
 
-    cache_attr = "_wbt_self_collision_enabled"
-    prev = getattr(env, cache_attr, None)
-    if prev == target:
-        return {"self_collision_enabled": int(target)}
-
     asset = env.scene[asset_name]
     if not hasattr(asset, "root_physx_view") or not hasattr(asset.root_physx_view, "set_enabled_self_collisions"):
         return {"self_collision_enabled": int(target)}
 
+    # Always write the desired state so that runtime drifts are corrected immediately.
     all_env_ids = np.arange(env.scene.num_envs, dtype=np.int64)
     enabled = np.full((env.scene.num_envs,), target, dtype=np.bool_)
     asset.root_physx_view.set_enabled_self_collisions(enabled, indices=all_env_ids)
-    setattr(env, cache_attr, target)
     return {"self_collision_enabled": int(target)}
