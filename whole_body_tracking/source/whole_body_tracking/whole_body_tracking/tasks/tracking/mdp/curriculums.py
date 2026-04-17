@@ -37,10 +37,19 @@ def report_stepwise_stage(
     env,
     env_ids,
     schedule: list[tuple[int, object]],
+    counter_unit: str = "step",
+    steps_per_iteration: int = 1,
 ):
     """Report stepwise curriculum stage for logging."""
     step = int(env.common_step_counter)
-    stage_idx, _, _ = _resolve_stepwise_stage(step, schedule)
+    if counter_unit == "iteration":
+        if steps_per_iteration <= 0:
+            raise ValueError(f"steps_per_iteration must be > 0, got {steps_per_iteration}")
+        counter = step // steps_per_iteration
+    else:
+        counter = step
+
+    stage_idx, _, _ = _resolve_stepwise_stage(counter, schedule)
     return {"stage_index": stage_idx}
 
 

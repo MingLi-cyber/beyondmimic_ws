@@ -80,13 +80,22 @@ SELF_COLLISION_SCHEDULE = [
     (48_000, True),
 ]
 
+PUSH_STAGE_ITERATION_SCHEDULE = [
+    (0, None),
+    (2_000, None),
+    (20_000, None),
+    (30_000, None),
+]
+
 
 @configclass
 class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
     push_stage = CurrTerm(
         func=mdp.report_stepwise_stage,
         params={
-            "schedule": PUSH_INTERVAL_SCHEDULE,
+            "schedule": PUSH_STAGE_ITERATION_SCHEDULE,
+            "counter_unit": "iteration",
+            "steps_per_iteration": 24,
         },
     )
     push_velocity = CurrTerm(
