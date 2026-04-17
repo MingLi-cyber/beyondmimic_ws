@@ -4,6 +4,21 @@ import numpy as np
 import isaaclab.envs.mdp as mdp
 
 
+def _resolve_stepwise_stage(current_step: int, schedule: list[tuple[int, object]]) -> tuple[int, int, int]:
+    """Return (active_stage_idx, active_stage_start_step, next_stage_start_step)."""
+    active_idx = -1
+    active_step = -1
+    next_step = -1
+    for idx, (step, _value) in enumerate(sorted(schedule, key=lambda item: item[0])):
+        if current_step >= step:
+            active_idx = idx
+            active_step = step
+        else:
+            next_step = step
+            break
+    return active_idx, active_step, next_step
+
+
 def stepwise_override(env, env_ids, data, schedule: list[tuple[int, object]]):
     """Override a config value according to the latest reached training-step milestone."""
     target = None
@@ -18,6 +33,17 @@ def stepwise_override(env, env_ids, data, schedule: list[tuple[int, object]]):
     return target
 
 
+def report_stepwise_stage(
+    env,
+    env_ids,
+    schedule: list[tuple[int, object]],
+):
+    """Report stepwise curriculum stage for logging."""
+    step = int(env.common_step_counter)
+    stage_idx, _, _ = _resolve_stepwise_stage(step, schedule)
+    return {"stage_index": stage_idx}
+
+
 def apply_self_collision_schedule(
     env,
     env_ids,
@@ -29,9 +55,10 @@ def apply_self_collision_schedule(
     This directly updates the PhysX articulation view at runtime, which avoids relying on
     config-address rewriting that only supports manager terms.
     """
+    step = int(env.common_step_counter)
     target = None
-    for step, value in sorted(schedule, key=lambda item: item[0]):
-        if env.common_step_counter >= step:
+    for milestone, value in sorted(schedule, key=lambda item: item[0]):
+        if step >= milestone:
             target = bool(value)
         else:
             break
