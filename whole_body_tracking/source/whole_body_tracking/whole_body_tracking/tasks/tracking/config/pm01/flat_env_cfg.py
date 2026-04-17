@@ -1,3 +1,4 @@
+from isaaclab.managers import CurriculumTermCfg as CurrTerm
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass
 
@@ -9,6 +10,8 @@ from whole_body_tracking.robots.pm01 import (
     PM01_TRACKED_BODY_NAMES,
 )
 from whole_body_tracking.tasks.tracking.config.pm01.agents.rsl_rl_ppo_cfg import LOW_FREQ_SCALE
+from whole_body_tracking.tasks.tracking import mdp
+from whole_body_tracking.tasks.tracking.tracking_env_cfg import CurriculumCfg as BaseCurriculumCfg
 from whole_body_tracking.tasks.tracking.tracking_env_cfg import TrackingEnvCfg
 
 PM01_ALLOWED_CONTACT_BODY_NAMES = (
@@ -17,6 +20,80 @@ PM01_ALLOWED_CONTACT_BODY_NAMES = (
     "LINK_ELBOW_YAW_L",
     "LINK_ELBOW_YAW_R",
 )
+
+PUSH_VELOCITY_SCHEDULE = [
+    (
+        0,
+        {
+            "x": (-0.35, 0.35),
+            "y": (-0.35, 0.35),
+            "z": (0.0, 0.0),
+            "roll": (-0.06, 0.06),
+            "pitch": (-0.06, 0.06),
+            "yaw": (-0.2, 0.2),
+        },
+    ),
+    (
+        120_000,
+        {
+            "x": (-0.75, 0.75),
+            "y": (-0.75, 0.75),
+            "z": (0.0, 0.0),
+            "roll": (-0.10, 0.10),
+            "pitch": (-0.10, 0.10),
+            "yaw": (-0.45, 0.45),
+        },
+    ),
+    (
+        300_000,
+        {
+            "x": (-1.2, 1.2),
+            "y": (-1.2, 1.2),
+            "z": (0.0, 0.0),
+            "roll": (-0.14, 0.14),
+            "pitch": (-0.14, 0.14),
+            "yaw": (-0.7, 0.7),
+        },
+    ),
+    (
+        520_000,
+        {
+            "x": (-1.8, 1.8),
+            "y": (-1.8, 1.8),
+            "z": (0.0, 0.0),
+            "roll": (-0.18, 0.18),
+            "pitch": (-0.18, 0.18),
+            "yaw": (-0.9, 0.9),
+        },
+    ),
+]
+
+PUSH_INTERVAL_SCHEDULE = [
+    (0, (6.0, 8.0)),
+    (120_000, (4.0, 6.0)),
+    (300_000, (3.0, 4.5)),
+    (520_000, (2.0, 3.0)),
+]
+
+
+@configclass
+class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
+    push_velocity = CurrTerm(
+        func=mdp.modify_term_cfg,
+        params={
+            "address": "events.push_robot.params.velocity_range",
+            "modify_fn": mdp.stepwise_override,
+            "modify_params": {"schedule": PUSH_VELOCITY_SCHEDULE},
+        },
+    )
+    push_interval = CurrTerm(
+        func=mdp.modify_term_cfg,
+        params={
+            "address": "events.push_robot.interval_range_s",
+            "modify_fn": mdp.stepwise_override,
+            "modify_params": {"schedule": PUSH_INTERVAL_SCHEDULE},
+        },
+    )
 
 
 @configclass
@@ -44,6 +121,24 @@ class PM01FlatWoStateEstimationEnvCfg(PM01FlatEnvCfg):
         self.commands.motion.motion_file = DEFAULT_MOTION_FILE
         self.observations.policy.motion_anchor_pos_b = None
         self.observations.policy.base_lin_vel = None
+
+
+@configclass
+class PM01PushRobustEnvCfg(PM01FlatWoStateEstimationEnvCfg):
+    curriculum: PM01PushRobustCurriculumCfg = PM01PushRobustCurriculumCfg()
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.scene.robot.spawn.articulation_props is not None:
+            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
+
+        self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[0][1]
+        self.events.push_robot.params["velocity_range"] = PUSH_VELOCITY_SCHEDULE[0][1]
+
+        # Keep nominal walking quality while learning stronger push recovery.
+        self.rewards.action_rate_l2.weight = -7.5e-2
+        self.rewards.motion_global_anchor_pos.weight = 0.7
+        self.rewards.motion_global_anchor_ori.weight = 0.7
 
 
 @configclass

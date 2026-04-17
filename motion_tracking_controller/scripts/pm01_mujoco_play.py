@@ -183,7 +183,52 @@ def _prepare_ghost_subtree(body_elem: ET.Element) -> ET.Element:
     return ghost
 
 
-def create_augmented_pm01_xml(src_xml: Path) -> Path:
+def _find_body_by_name(root: ET.Element, body_name: str) -> ET.Element | None:
+    for body in root.iter("body"):
+        if body.attrib.get("name") == body_name:
+            return body
+    return None
+
+
+def _ensure_leg_collision_capsules(root: ET.Element) -> int:
+    # The default PM01 MuJoCo model has sparse lower-body collision geoms.
+    # Add capsules on thigh/shank segments so crossed legs can physically collide.
+    specs = [
+        ("LINK_HIP_YAW_L", "auto_collision_thigh_l", "0.0 0.0 -0.02 -0.026 0.0 -0.23", "0.045"),
+        ("LINK_HIP_YAW_R", "auto_collision_thigh_r", "0.0 0.0 -0.02 -0.026 0.0 -0.23", "0.045"),
+        ("LINK_KNEE_PITCH_L", "auto_collision_shank_l", "0.0 0.0 -0.02 -0.026 0.0 -0.34", "0.040"),
+        ("LINK_KNEE_PITCH_R", "auto_collision_shank_r", "0.0 0.0 -0.02 -0.026 0.0 -0.34", "0.040"),
+    ]
+
+    inserted = 0
+    for body_name, geom_name, fromto, radius in specs:
+        body_elem = _find_body_by_name(root, body_name)
+        if body_elem is None:
+            print(f"[WARN] Cannot add supplemental collision geom: body '{body_name}' not found.")
+            continue
+        if any(child.tag == "geom" and child.attrib.get("name") == geom_name for child in body_elem):
+            continue
+
+        ET.SubElement(
+            body_elem,
+            "geom",
+            {
+                "name": geom_name,
+                "type": "capsule",
+                "fromto": fromto,
+                "size": radius,
+                "contype": "1",
+                "conaffinity": "1",
+                "group": "3",
+                "friction": "0.8 0.005 0.0001",
+                "rgba": "0.15 0.85 0.25 0.25",
+            },
+        )
+        inserted += 1
+    return inserted
+
+
+def create_augmented_pm01_xml(src_xml: Path, add_leg_collision_capsules: bool = True) -> Path:
     base_model = mujoco.MjModel.from_xml_path(str(src_xml))
     tmp_dir = Path(tempfile.mkdtemp(prefix="pm01_ghost_"))
     expanded_xml = tmp_dir / "expanded.xml"
@@ -202,6 +247,11 @@ def create_augmented_pm01_xml(src_xml: Path) -> Path:
             break
     if base_body is None:
         raise RuntimeError("LINK_BASE not found in MuJoCo XML worldbody.")
+
+    if add_leg_collision_capsules:
+        inserted = _ensure_leg_collision_capsules(root)
+        if inserted > 0:
+            print(f"[INFO] Added {inserted} supplemental lower-body collision geoms for self-collision realism.")
 
     ghost_body = _prepare_ghost_subtree(base_body)
     worldbody.append(ghost_body)
@@ -310,6 +360,7 @@ class PM01MujocoPlayer:
         config: PM01PlayConfig,
         headless: bool,
         show_ghost: bool = True,
+        add_leg_collision_capsules: bool = True,
     ):
         self.config = config
         self.xml_path = config.xml_path
@@ -325,7 +376,9 @@ class PM01MujocoPlayer:
         self.reference_world_quat_offset = yaw_quat_wxyz(config.reference_yaw_offset_deg)
         self.reference_world_rot_offset = quat_to_rotmat(self.reference_world_quat_offset)
 
-        self.runtime_xml_path = create_augmented_pm01_xml(self.xml_path)
+        self.runtime_xml_path = create_augmented_pm01_xml(
+            self.xml_path, add_leg_collision_capsules=add_leg_collision_capsules
+        )
         self.model = mujoco.MjModel.from_xml_path(str(self.runtime_xml_path))
         self.data = mujoco.MjData(self.model)
         self.session = ort.InferenceSession(str(self.policy_path), providers=["CPUExecutionProvider"])
@@ -849,6 +902,11 @@ def main() -> None:
         default=None,
         help="Override the world-frame yaw offset applied to the reference motion before ghost display and anchor observation.",
     )
+    parser.add_argument(
+        "--no-leg-collision-fix",
+        action="store_true",
+        help="Disable supplemental thigh/shank collision capsules for PM01 MuJoCo playback.",
+    )
     parser.add_argument("--no-ghost", action="store_true", help="Disable rendering the reference ghost robot.")
     parser.add_argument("--headless", action="store_true", help="Run without viewer.")
     args = parser.parse_args()
@@ -878,7 +936,12 @@ def main() -> None:
     print(f"[INFO]   motion: {config.motion_file}")
     print(f"[INFO]   control_hz: {config.control_hz}")
 
-    player = PM01MujocoPlayer(config=config, headless=args.headless, show_ghost=not args.no_ghost)
+    player = PM01MujocoPlayer(
+        config=config,
+        headless=args.headless,
+        show_ghost=not args.no_ghost,
+        add_leg_collision_capsules=not args.no_leg_collision_fix,
+    )
     player.run()
 
 

@@ -27,21 +27,22 @@ import whole_body_tracking.tasks.tracking.mdp as mdp
 # Scene definition
 ##
 
-# VELOCITY_RANGE = {
-#     "x": (-0.5, 0.5),
-#     "y": (-0.5, 0.5),
-#     "z": (-0.2, 0.2),
-#     "roll": (-0.52, 0.52),
-#     "pitch": (-0.52, 0.52),
-#     "yaw": (-0.78, 0.78),
-# }
-VELOCITY_RANGE = {
-    "x": (-2.5, 2.5),
-    "y": (-2.5, 2.5),
-    "z": (-2.0, 2.0),
-    "roll": (-0.52, 0.52),
-    "pitch": (-0.52, 0.52),
-    "yaw": (-0.78, 0.78),
+COMMAND_VELOCITY_RANGE = {
+    "x": (-0.5, 0.5),
+    "y": (-0.5, 0.5),
+    "z": (-0.15, 0.15),
+    "roll": (-0.35, 0.35),
+    "pitch": (-0.35, 0.35),
+    "yaw": (-0.5, 0.5),
+}
+
+PUSH_VELOCITY_RANGE = {
+    "x": (-0.6, 0.6),
+    "y": (-0.6, 0.6),
+    "z": (0.0, 0.0),
+    "roll": (-0.08, 0.08),
+    "pitch": (-0.08, 0.08),
+    "yaw": (-0.35, 0.35),
 }
 
 
@@ -103,7 +104,7 @@ class CommandsCfg:
             "pitch": (-0.1, 0.1),
             "yaw": (-0.2, 0.2),
         },
-        velocity_range=VELOCITY_RANGE,
+        velocity_range=COMMAND_VELOCITY_RANGE,
         joint_position_range=(-0.1, 0.1),
     )
 
@@ -199,8 +200,8 @@ class EventCfg:
     push_robot = EventTerm(
         func=mdp.push_by_setting_velocity,
         mode="interval",
-        interval_range_s=(1.0, 2.0),
-        params={"velocity_range": VELOCITY_RANGE},
+        interval_range_s=(3.0, 6.0),
+        params={"velocity_range": PUSH_VELOCITY_RANGE},
     )
 
 

@@ -24,6 +24,16 @@ gym.register(
 )
 
 gym.register(
+    id="Tracking-Flat-PM01-Push-Robust-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": flat_env_cfg.PM01PushRobustEnvCfg,
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01PushRobustPPORunnerCfg",
+    },
+)
+
+gym.register(
     id="Tracking-Flat-PM01-Low-Freq-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
