@@ -100,11 +100,10 @@ class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
         },
     )
     self_collision = CurrTerm(
-        func=mdp.modify_term_cfg,
+        func=mdp.apply_self_collision_schedule,
         params={
-            "address": "scene.robot.spawn.articulation_props.enabled_self_collisions",
-            "modify_fn": mdp.stepwise_override,
-            "modify_params": {"schedule": SELF_COLLISION_SCHEDULE},
+            "schedule": SELF_COLLISION_SCHEDULE,
+            "asset_name": "robot",
         },
     )
 

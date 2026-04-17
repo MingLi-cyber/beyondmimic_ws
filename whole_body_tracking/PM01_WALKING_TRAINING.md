@@ -145,21 +145,22 @@ Push-Robust 任务额外调整：
 
 - `step >= 0`
   - `interval: (6.0, 8.0)`
-  - `x/y=±0.35, roll/pitch=±0.06, yaw=±0.2`
-- `step >= 120000`
+  - `x/y=±0.5, roll/pitch=±0.06, yaw=±0.2`
+- `step >= 20000`
   - `interval: (4.0, 6.0)`
-  - `x/y=±0.75, roll/pitch=±0.10, yaw=±0.45`
-- `step >= 300000`
+  - `x/y=±1.0, roll/pitch=±0.10, yaw=±0.45`
+- `step >= 40000`
   - `interval: (3.0, 4.5)`
-  - `x/y=±1.2, roll/pitch=±0.14, yaw=±0.7`
-- `step >= 520000`
+  - `x/y=±1.5, roll/pitch=±0.14, yaw=±0.7`
+- `step >= 60000`
   - `interval: (2.0, 3.0)`
-  - `x/y=±1.8, roll/pitch=±0.18, yaw=±0.9`
+  - `x/y=±2.5, roll/pitch=±0.18, yaw=±0.9`
 - 所有阶段 `z=0.0`
 
-另外，Push-Robust 启用：
+另外，Push-Robust 的自碰撞是 curriculum 启用：
 
-- `enabled_self_collisions=True`
+- `step < 20000`：`enabled_self_collisions=False`
+- `step >= 20000`：`enabled_self_collisions=True`
 
 ### 4.4 终止条件
 
@@ -262,7 +263,7 @@ source ./env.sh
 
 ```python
 if self.scene.robot.spawn.articulation_props is not None:
-    self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
+    self.scene.robot.spawn.articulation_props.enabled_self_collisions = False
 
 self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[0][1]
 self.events.push_robot.params["velocity_range"] = PUSH_VELOCITY_SCHEDULE[0][1]
@@ -275,8 +276,8 @@ self.rewards.motion_global_anchor_ori.weight = 0.7
 
 作用解释：
 
-- `enabled_self_collisions = True`  
-  打开机器人自碰撞，避免训练策略利用“腿可互穿”的非物理行为。
+- `enabled_self_collisions = False`（初始）  
+  训练前期先关闭自碰撞，减少早期探索时由碰撞引起的不稳定；到 `step >= 20000` 再由 curriculum 自动打开。
 
 - `push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[0][1]`  
   初始化 push 频率为 curriculum 第一阶段（较稀疏扰动），保证训练早期先学稳态步态。

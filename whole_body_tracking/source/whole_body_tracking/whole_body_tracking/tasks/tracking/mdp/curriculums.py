@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import isaaclab.envs.mdp as mdp
 
 
@@ -15,3 +16,40 @@ def stepwise_override(env, env_ids, data, schedule: list[tuple[int, object]]):
     if target is None or data == target:
         return mdp.modify_term_cfg.NO_CHANGE
     return target
+
+
+def apply_self_collision_schedule(
+    env,
+    env_ids,
+    schedule: list[tuple[int, bool]],
+    asset_name: str = "robot",
+):
+    """Toggle articulation self-collision according to training-step milestones.
+
+    This directly updates the PhysX articulation view at runtime, which avoids relying on
+    config-address rewriting that only supports manager terms.
+    """
+    target = None
+    for step, value in sorted(schedule, key=lambda item: item[0]):
+        if env.common_step_counter >= step:
+            target = bool(value)
+        else:
+            break
+
+    if target is None:
+        return {"self_collision_enabled": -1}
+
+    cache_attr = "_wbt_self_collision_enabled"
+    prev = getattr(env, cache_attr, None)
+    if prev == target:
+        return {"self_collision_enabled": int(target)}
+
+    asset = env.scene[asset_name]
+    if not hasattr(asset, "root_physx_view") or not hasattr(asset.root_physx_view, "set_enabled_self_collisions"):
+        return {"self_collision_enabled": int(target)}
+
+    all_env_ids = np.arange(env.scene.num_envs, dtype=np.int64)
+    enabled = np.full((env.scene.num_envs,), target, dtype=np.bool_)
+    asset.root_physx_view.set_enabled_self_collisions(enabled, indices=all_env_ids)
+    setattr(env, cache_attr, target)
+    return {"self_collision_enabled": int(target)}
