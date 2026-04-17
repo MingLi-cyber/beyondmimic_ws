@@ -75,6 +75,11 @@ PUSH_INTERVAL_SCHEDULE = [
     (60_000, (2.0, 3.0)),
 ]
 
+SELF_COLLISION_SCHEDULE = [
+    (0, False),
+    (20_000, True),
+]
+
 
 @configclass
 class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
@@ -92,6 +97,14 @@ class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
             "address": "events.push_robot.interval_range_s",
             "modify_fn": mdp.stepwise_override,
             "modify_params": {"schedule": PUSH_INTERVAL_SCHEDULE},
+        },
+    )
+    self_collision = CurrTerm(
+        func=mdp.modify_term_cfg,
+        params={
+            "address": "scene.robot.spawn.articulation_props.enabled_self_collisions",
+            "modify_fn": mdp.stepwise_override,
+            "modify_params": {"schedule": SELF_COLLISION_SCHEDULE},
         },
     )
 
@@ -130,7 +143,7 @@ class PM01PushRobustEnvCfg(PM01FlatWoStateEstimationEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         if self.scene.robot.spawn.articulation_props is not None:
-            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
+            self.scene.robot.spawn.articulation_props.enabled_self_collisions = False
 
         self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[0][1]
         self.events.push_robot.params["velocity_range"] = PUSH_VELOCITY_SCHEDULE[0][1]
