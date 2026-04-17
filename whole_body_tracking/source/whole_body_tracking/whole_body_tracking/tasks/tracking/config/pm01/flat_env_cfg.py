@@ -21,6 +21,8 @@ PM01_ALLOWED_CONTACT_BODY_NAMES = (
     "LINK_ELBOW_YAW_R",
 )
 
+PUSH_STEPS_PER_ITERATION = 24
+
 PUSH_VELOCITY_SCHEDULE = [
     (
         0,
@@ -34,7 +36,7 @@ PUSH_VELOCITY_SCHEDULE = [
         },
     ),
     (
-        2_000,
+        48_000,
         {
             "x": (-1.0, 1.0),
             "y": (-1.0, 1.0),
@@ -45,7 +47,7 @@ PUSH_VELOCITY_SCHEDULE = [
         },
     ),
     (
-        20_000,
+        240_000,
         {
             "x": (-1.5, 1.5),
             "y": (-1.5, 1.5),
@@ -56,7 +58,7 @@ PUSH_VELOCITY_SCHEDULE = [
         },
     ),
     (
-        30_000,
+        720_000,
         {
             "x": (-2.5, 2.5),
             "y": (-2.5, 2.5),
@@ -70,9 +72,9 @@ PUSH_VELOCITY_SCHEDULE = [
 
 PUSH_INTERVAL_SCHEDULE = [
     (0, (6.0, 8.0)),
-    (2_000, (4.0, 6.0)),
-    (20_000, (3.0, 4.5)),
-    (30_000, (2.0, 3.0)),
+    (48_000, (4.0, 6.0)),
+    (240_000, (3.0, 4.5)),
+    (720_000, (2.0, 3.0)),
 ]
 
 SELF_COLLISION_SCHEDULE = [
@@ -83,7 +85,7 @@ SELF_COLLISION_SCHEDULE = [
 PUSH_STAGE_ITERATION_SCHEDULE = [
     (0, None),
     (2_000, None),
-    (20_000, None),
+    (10_000, None),
     (30_000, None),
 ]
 
@@ -95,7 +97,7 @@ class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
         params={
             "schedule": PUSH_STAGE_ITERATION_SCHEDULE,
             "counter_unit": "iteration",
-            "steps_per_iteration": 24,
+            "steps_per_iteration": PUSH_STEPS_PER_ITERATION,
         },
     )
     push_velocity = CurrTerm(
