@@ -70,6 +70,21 @@ PUSH_VELOCITY_SCHEDULE = [
     ),
 ]
 
+FIGHT_PUSH_VELOCITY_SCALE = 0.3
+
+
+def _scale_velocity_schedule(base_schedule, scale):
+    scaled_schedule = []
+    for step, velocity_range in base_schedule:
+        scaled_velocity_range = {
+            axis: (bounds[0] * scale, bounds[1] * scale) for axis, bounds in velocity_range.items()
+        }
+        scaled_schedule.append((step, scaled_velocity_range))
+    return scaled_schedule
+
+
+FIGHT_PUSH_VELOCITY_SCHEDULE = _scale_velocity_schedule(PUSH_VELOCITY_SCHEDULE, FIGHT_PUSH_VELOCITY_SCALE)
+
 PUSH_INTERVAL_SCHEDULE = [
     (0, (6.0, 8.0)),
     (48_000, (4.0, 6.0)),
@@ -121,6 +136,18 @@ class PM01PushRobustCurriculumCfg(BaseCurriculumCfg):
         params={
             "schedule": SELF_COLLISION_SCHEDULE,
             "asset_name": "robot",
+        },
+    )
+
+
+@configclass
+class PM01FightPushRobustCurriculumCfg(PM01PushRobustCurriculumCfg):
+    push_velocity = CurrTerm(
+        func=mdp.modify_term_cfg,
+        params={
+            "address": "events.push_robot.params.velocity_range",
+            "modify_fn": mdp.stepwise_override,
+            "modify_params": {"schedule": FIGHT_PUSH_VELOCITY_SCHEDULE},
         },
     )
 
@@ -192,6 +219,21 @@ class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
 
 
 @configclass
+class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
+    curriculum: PM01FightPushRobustCurriculumCfg = PM01FightPushRobustCurriculumCfg()
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.events.push_robot.params["velocity_range"] = FIGHT_PUSH_VELOCITY_SCHEDULE[0][1]
+        self.episode_length_s = 8.0
+        self.rewards.action_rate_l2.weight = -5.0e-2
+        self.rewards.undesired_contacts.weight = -5.0e-2
+        self.terminations.anchor_pos.params["threshold"] = 0.35
+        self.terminations.anchor_ori.params["threshold"] = 1.0
+        self.terminations.ee_body_pos.params["threshold"] = 0.4
+
+
+@configclass
 class PM01FightPlayEnvCfg(PM01FightFlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
@@ -202,6 +244,25 @@ class PM01FightPlayEnvCfg(PM01FightFlatEnvCfg):
         self.events.add_joint_default_pos = None
         self.events.base_com = None
         self.events.push_robot = None
+        self.terminations.anchor_pos = None
+        self.terminations.anchor_ori = None
+        self.terminations.ee_body_pos = None
+
+
+@configclass
+class PM01FightPushRobustPlayEnvCfg(PM01FightPushRobustEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.episode_length_s = 12.0
+        self.observations.policy.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.base_com = None
+        self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[-1][1]
+        self.events.push_robot.params["velocity_range"] = FIGHT_PUSH_VELOCITY_SCHEDULE[-1][1]
+        self.curriculum = None
+        if self.scene.robot.spawn.articulation_props is not None:
+            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
         self.terminations.anchor_pos = None
         self.terminations.anchor_ori = None
         self.terminations.ee_body_pos = None

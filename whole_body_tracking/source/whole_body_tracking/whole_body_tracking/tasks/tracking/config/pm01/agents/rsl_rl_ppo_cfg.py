@@ -45,6 +45,13 @@ class PM01PushRobustPPORunnerCfg(PM01FlatPPORunnerCfg):
         self.experiment_name = "pm01_push_robust"
 
 
+@configclass
+class PM01FightPushRobustPPORunnerCfg(PM01FightPPORunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.experiment_name = "pm01_fight_push_robust"
+
+
 LOW_FREQ_SCALE = 0.5
 
 
