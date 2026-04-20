@@ -13,7 +13,7 @@ Usage:
 
 Purpose:
   Install the native_sdk third-party dependencies needed by
-  motion_tracking_controller/packages/pm01_native_sdk on a new laptop.
+  pm01_native_sdk on a new laptop.
 
 What it does:
   1. Installs C/C++ dependencies into a conda prefix under:
@@ -92,7 +92,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-NATIVE_SDK_DIR="${WORKSPACE_ROOT}/motion_tracking_controller/packages/pm01_native_sdk"
+NATIVE_SDK_DIR="${WORKSPACE_ROOT}/pm01_native_sdk"
 CONDA_PREFIX_DIR="${PREFIX}/conda"
 
 require_cmd() {

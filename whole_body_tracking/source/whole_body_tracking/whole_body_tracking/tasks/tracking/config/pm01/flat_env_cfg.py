@@ -224,6 +224,28 @@ class PM01WalkPlayEnvCfg(PM01FlatEnvCfg):
 
 
 @configclass
+class PM01PushRobustPlayEnvCfg(PM01PushRobustEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.episode_length_s = 22.0
+        # Play mode: keep policy inputs clean and disable training randomization terms.
+        self.observations.policy.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.base_com = None
+        # Use fixed strong push settings for robustness validation.
+        self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[-1][1]
+        self.events.push_robot.params["velocity_range"] = PUSH_VELOCITY_SCHEDULE[-1][1]
+        # Curriculum is a training-time mechanism; disable it for deterministic play behavior.
+        self.curriculum = None
+        if self.scene.robot.spawn.articulation_props is not None:
+            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
+        self.terminations.anchor_pos = None
+        self.terminations.anchor_ori = None
+        self.terminations.ee_body_pos = None
+
+
+@configclass
 class PM01FlatWoStateEstimationPlayEnvCfg(PM01FlatWoStateEstimationEnvCfg):
     def __post_init__(self):
         super().__post_init__()
@@ -236,9 +258,9 @@ class PM01FlatWoStateEstimationPlayEnvCfg(PM01FlatWoStateEstimationEnvCfg):
         # self.events.push_robot = None
         self.events.push_robot.interval_range_s = (1.5, 3.0)
         self.events.push_robot.params["velocity_range"] = {
-            "x": (-3.0, 3.0),
-            "y": (-3.0, 3.0),
-            "yaw": (-2.0, 2.0),
+            "x": (-0.5, 0.5),
+            "y": (-0.5, 0.5),
+            "yaw": (-0.2, 0.2),
         }
         self.terminations.anchor_pos = None
         self.terminations.anchor_ori = None

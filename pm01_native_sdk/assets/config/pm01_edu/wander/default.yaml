@@ -1,0 +1,159 @@
+policy_file: "wander/policies/policy.mnn"
+trajectory_file_npz: "wander/trajectories/walk_wander_pm01.npz"
+
+joint_names:
+  [
+    "J00_HIP_PITCH_L",
+    "J06_HIP_PITCH_R",
+    "J12_WAIST_YAW",
+    "J01_HIP_ROLL_L",
+    "J07_HIP_ROLL_R",
+    "J13_SHOULDER_PITCH_L",
+    "J18_SHOULDER_PITCH_R",
+    "J23_HEAD_YAW",
+    "J02_HIP_YAW_L",
+    "J08_HIP_YAW_R",
+    "J14_SHOULDER_ROLL_L",
+    "J19_SHOULDER_ROLL_R",
+    "J03_KNEE_PITCH_L",
+    "J09_KNEE_PITCH_R",
+    "J15_SHOULDER_YAW_L",
+    "J20_SHOULDER_YAW_R",
+    "J04_ANKLE_PITCH_L",
+    "J10_ANKLE_PITCH_R",
+    "J16_ELBOW_PITCH_L",
+    "J21_ELBOW_PITCH_R",
+    "J05_ANKLE_ROLL_L",
+    "J11_ANKLE_ROLL_R",
+    "J17_ELBOW_YAW_L",
+    "J22_ELBOW_YAW_R",
+  ]
+
+default_joint_pos:
+  [
+    -0.1964,
+    -0.1513,
+    -0.0607,
+    -0.011,
+    -0.007,
+    -0.2362,
+    -0.2387,
+    0.0,
+    -0.0184,
+    -0.2501,
+    1.6587,
+    -1.6816,
+    0.2031,
+    0.2055,
+    0.021,
+    -0.1201,
+    -0.0225,
+    -0.0902,
+    -0.0617,
+    -0.0431,
+    -0.0018,
+    0.0,
+    -0.2928,
+    0.2067,
+  ]
+
+joint_stiffness:
+  [
+    200.0,
+    200.0,
+    200.0,
+    150.0,
+    150.0,
+    80.0,
+    80.0,
+    80.0,
+    150.0,
+    150.0,
+    80.0,
+    80.0,
+    200.0,
+    200.0,
+    80.0,
+    80.0,
+    150.0,
+    150.0,
+    80.0,
+    80.0,
+    150.0,
+    150.0,
+    80.0,
+    80.0,
+  ]
+
+joint_damping:
+  [
+    7.0,
+    7.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    7.0,
+    7.0,
+    3.0,
+    3.0,
+    7.0,
+    7.0,
+    3.0,
+    3.0,
+    7.0,
+    7.0,
+    3.0,
+    3.0,
+    7.0,
+    7.0,
+    3.0,
+    3.0,
+  ]
+
+observation_names:
+  [
+    "command",
+    "motion_anchor_ori_b",
+    "base_ang_vel",
+    "joint_pos",
+    "joint_vel",
+    "actions",
+  ]
+
+observation_history_lengths: [1, 1, 1, 1, 1, 1]
+
+action_scale:
+  [
+    0.205,
+    0.205,
+    0.07625,
+    0.27333334,
+    0.27333334,
+    0.190625,
+    0.190625,
+    0.190625,
+    0.10166667,
+    0.10166667,
+    0.190625,
+    0.190625,
+    0.205,
+    0.205,
+    0.190625,
+    0.190625,
+    0.10166667,
+    0.10166667,
+    0.190625,
+    0.190625,
+    0.10166667,
+    0.10166667,
+    0.190625,
+    0.190625,
+  ]
+
+# For whole_body_tracking exported policies, action semantics are:
+#   q_des = default_joint_pos + action_scale * action
+# Set false to enable direct policy mode in WanderRunner.
+resident_control: false

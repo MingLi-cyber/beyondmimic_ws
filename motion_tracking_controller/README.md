@@ -99,6 +99,29 @@ For the lightweight PM01 MuJoCo playback workflow based on the standalone Python
 see [PM01_MUJOCO.md](/home/dex/beyondmimic_ws/motion_tracking_controller/PM01_MUJOCO.md).
 This path does not depend on the full `legged_control2` controller stack.
 
+### PM01 Real Test Entry
+
+For PM01 real-robot testing, use the standalone orchestration script:
+
+```bash
+python motion_tracking_controller/scripts/pm01_real_play.py \
+  --config motion_tracking_controller/config/pm01/real_play/walk_wse.yaml
+```
+
+Detailed deployment logic and command reference is documented in
+[PM01_REAL_PLAY.md](/home/dex/beyondmimic_ws/motion_tracking_controller/PM01_REAL_PLAY.md).
+
+This path uses the ROS2 controller stack in `motion_tracking_controller` as the primary control chain.
+`pm01_real_play.py` launches a standalone warmup node (`pm01_real_warmup.py`) before switching to
+`walking_controller`. If no warmup command topic is configured, it falls back to the existing
+`standby_controller.default_position` startup path and only monitors warmup convergence.
+
+The PM01 native SDK now lives as a sibling workspace project at:
+
+```bash
+/home/dex/beyondmimic_ws/pm01_native_sdk
+```
+
 ### Real Experiments
 
 > ⚠️ **Disclaimer**  

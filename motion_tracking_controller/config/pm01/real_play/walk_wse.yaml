@@ -1,0 +1,28 @@
+name: walk_wse_real
+robot_type: pm01
+launch_file: motion_tracking_controller/launch/real.launch.py
+policy_path: motion_tracking_controller/policy/pm01/walk/wo_state_estimation/policy.onnx
+motion_file: whole_body_tracking/motions/walk_wander_pm01.npz
+network_interface: ""
+pm01_description_path: ""
+controller_manager_name: /controller_manager
+joint_state_topic: /joint_states
+control_hz: 50.0
+start_step: 0
+warmup_command_topic: ""
+warmup_command_type: joint_state
+warmup_wait_timeout: 30.0
+warmup_duration: 2.0
+warmup_hold_duration: 0.2
+warmup_bias_threshold: 1.5
+warmup_position_tolerance: 0.08
+default_joint_pos:
+  [-0.1964, -0.0110, -0.0184,
+   0.2031, -0.0225, -0.0018,
+   -0.1513, -0.0070, -0.2501,
+   0.2055, -0.0902, 0.0,
+   -0.0607,
+   -0.2362, 1.6587, 0.0210,
+   -0.0617, -0.2928,
+   -0.2387, -1.6816, -0.1201,
+   -0.0431, 0.2067, 0.0]

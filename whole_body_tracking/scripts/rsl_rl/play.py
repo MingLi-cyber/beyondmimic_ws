@@ -154,6 +154,30 @@ def _maybe_export_to_motion_tracking_controller(task_name: str, export_model_dir
             print(f"[INFO]: Exported {filename} to: {target_dir}")
 
 
+def _export_for_pm01_native_sdk_mnnconvert(export_model_dir: str) -> None:
+    """Copy ONNX export to the path auto-discovered by pm01_native_sdk/scripts/mnnconvert.sh."""
+    src = os.path.join(export_model_dir, "policy.onnx")
+    if not os.path.isfile(src):
+        return
+
+    target_dir = os.path.abspath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+            "logs",
+            "rsl_rl",
+            "pm01_native_sdk",
+            "exported",
+        )
+    )
+    os.makedirs(target_dir, exist_ok=True)
+    target = os.path.join(target_dir, "policy.onnx")
+    # Keep current timestamp so "latest ONNX" detection can reliably pick this export.
+    shutil.copyfile(src, target)
+    print(f"[INFO]: Exported policy.onnx for mnnconvert: {target}")
+
+
 @hydra_task_config(args_cli.task, "rsl_rl_cfg_entry_point")
 def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlOnPolicyRunnerCfg):
     """Play with RSL-RL agent."""
@@ -264,6 +288,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
             attach_onnx_metadata(env.unwrapped, args_cli.wandb_path if args_cli.wandb_path else "none", export_model_dir)
         except Exception as err:
             print(f"[WARN]: Failed to attach ONNX metadata during play: {err}")
+        _export_for_pm01_native_sdk_mnnconvert(export_model_dir)
         _maybe_export_to_motion_tracking_controller(args_cli.task, export_model_dir)
     except Exception as err:
         print(f"[WARN]: Failed to export ONNX policy during play: {err}")
