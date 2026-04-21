@@ -6,8 +6,9 @@ from whole_body_tracking.assets import DEFAULT_MOTION_FILE
 from whole_body_tracking.robots.pm01 import (
     PM01_ACTION_SCALE,
     PM01_ANCHOR_BODY_NAME,
-    PM01_CFG,
+    PM01_FIGHT_CFG,
     PM01_TRACKED_BODY_NAMES,
+    PM01_WANDER_CFG,
 )
 from whole_body_tracking.tasks.tracking.config.pm01.agents.rsl_rl_ppo_cfg import LOW_FREQ_SCALE
 from whole_body_tracking.tasks.tracking import mdp
@@ -158,7 +159,7 @@ class PM01FlatEnvCfg(TrackingEnvCfg):
         super().__post_init__()
         self.commands.motion.motion_file = DEFAULT_MOTION_FILE
 
-        self.scene.robot = PM01_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.scene.robot = PM01_WANDER_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
         self.actions.joint_pos.scale = PM01_ACTION_SCALE
         self.commands.motion.anchor_body_name = PM01_ANCHOR_BODY_NAME
         self.commands.motion.body_names = list(PM01_TRACKED_BODY_NAMES)
@@ -210,6 +211,7 @@ class PM01FlatLowFreqEnvCfg(PM01FlatEnvCfg):
 class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
+        self.scene.robot = PM01_FIGHT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
         self.episode_length_s = 8.0
         self.rewards.action_rate_l2.weight = -5.0e-2
         self.rewards.undesired_contacts.weight = -5.0e-2
@@ -224,6 +226,7 @@ class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
 
     def __post_init__(self):
         super().__post_init__()
+        self.scene.robot = PM01_FIGHT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
         self.events.push_robot.params["velocity_range"] = FIGHT_PUSH_VELOCITY_SCHEDULE[0][1]
         self.episode_length_s = 8.0
         self.rewards.action_rate_l2.weight = -5.0e-2
@@ -233,96 +236,53 @@ class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
         self.terminations.ee_body_pos.params["threshold"] = 0.4
 
 
+def _apply_deterministic_play_overrides(cfg: TrackingEnvCfg) -> None:
+    # Play mode should reflect the trained policy behavior only.
+    cfg.observations.policy.enable_corruption = False
+    cfg.events.physics_material = None
+    cfg.events.add_joint_default_pos = None
+    cfg.events.base_com = None
+    cfg.events.push_robot = None
+    cfg.curriculum = None
+
+    # Disable reset-time random offsets and always restart from first motion frame.
+    cfg.commands.motion.pose_range = {
+        "x": (0.0, 0.0),
+        "y": (0.0, 0.0),
+        "z": (0.0, 0.0),
+        "roll": (0.0, 0.0),
+        "pitch": (0.0, 0.0),
+        "yaw": (0.0, 0.0),
+    }
+    cfg.commands.motion.velocity_range = {
+        "x": (0.0, 0.0),
+        "y": (0.0, 0.0),
+        "z": (0.0, 0.0),
+        "roll": (0.0, 0.0),
+        "pitch": (0.0, 0.0),
+        "yaw": (0.0, 0.0),
+    }
+    cfg.commands.motion.joint_position_range = (0.0, 0.0)
+    cfg.commands.motion.start_from_first_frame = True
+    cfg.commands.motion.align_anchor_height_to_robot = True
+    cfg.commands.motion.hold_first_frame_after_resample = True
+
+    cfg.terminations.anchor_pos = None
+    cfg.terminations.anchor_ori = None
+    cfg.terminations.ee_body_pos = None
+
+
 @configclass
-class PM01FightPlayEnvCfg(PM01FightFlatEnvCfg):
+class PM01FightPlayEnvCfg(PM01FightPushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.episode_length_s = 12.0
-        # Playback should reflect the learned controller without training-time noise and disturbances.
-        self.observations.policy.enable_corruption = False
-        self.events.physics_material = None
-        self.events.add_joint_default_pos = None
-        self.events.base_com = None
-        self.events.push_robot = None
-        self.terminations.anchor_pos = None
-        self.terminations.anchor_ori = None
-        self.terminations.ee_body_pos = None
+        _apply_deterministic_play_overrides(self)
 
 
 @configclass
-class PM01FightPushRobustPlayEnvCfg(PM01FightPushRobustEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.episode_length_s = 12.0
-        self.observations.policy.enable_corruption = False
-        self.events.physics_material = None
-        self.events.add_joint_default_pos = None
-        self.events.base_com = None
-        self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[-1][1]
-        self.events.push_robot.params["velocity_range"] = FIGHT_PUSH_VELOCITY_SCHEDULE[-1][1]
-        self.curriculum = None
-        if self.scene.robot.spawn.articulation_props is not None:
-            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
-        self.terminations.anchor_pos = None
-        self.terminations.anchor_ori = None
-        self.terminations.ee_body_pos = None
-
-
-@configclass
-class PM01WalkPlayEnvCfg(PM01FlatEnvCfg):
+class PM01WanderPlayEnvCfg(PM01PushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.episode_length_s = 22.0
-        # Playback should reflect the learned controller without training-time noise and disturbances.
-        self.observations.policy.enable_corruption = False
-        self.events.physics_material = None
-        self.events.add_joint_default_pos = None
-        self.events.base_com = None
-        self.events.push_robot = None
-        self.terminations.anchor_pos = None
-        self.terminations.anchor_ori = None
-        self.terminations.ee_body_pos = None
-
-
-@configclass
-class PM01PushRobustPlayEnvCfg(PM01PushRobustEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.episode_length_s = 22.0
-        # Play mode: keep policy inputs clean and disable training randomization terms.
-        self.observations.policy.enable_corruption = False
-        self.events.physics_material = None
-        self.events.add_joint_default_pos = None
-        self.events.base_com = None
-        # Use fixed strong push settings for robustness validation.
-        self.events.push_robot.interval_range_s = PUSH_INTERVAL_SCHEDULE[-1][1]
-        self.events.push_robot.params["velocity_range"] = PUSH_VELOCITY_SCHEDULE[-1][1]
-        # Curriculum is a training-time mechanism; disable it for deterministic play behavior.
-        self.curriculum = None
-        if self.scene.robot.spawn.articulation_props is not None:
-            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
-        self.terminations.anchor_pos = None
-        self.terminations.anchor_ori = None
-        self.terminations.ee_body_pos = None
-
-
-@configclass
-class PM01FlatWoStateEstimationPlayEnvCfg(PM01FlatWoStateEstimationEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.episode_length_s = 22.0
-        # Playback should reflect the learned controller without training-time noise and disturbances.
-        self.observations.policy.enable_corruption = False
-        self.events.physics_material = None
-        self.events.add_joint_default_pos = None
-        self.events.base_com = None
-        # self.events.push_robot = None
-        self.events.push_robot.interval_range_s = (1.5, 3.0)
-        self.events.push_robot.params["velocity_range"] = {
-            "x": (-0.5, 0.5),
-            "y": (-0.5, 0.5),
-            "yaw": (-0.2, 0.2),
-        }
-        self.terminations.anchor_pos = None
-        self.terminations.anchor_ori = None
-        self.terminations.ee_body_pos = None
+        _apply_deterministic_play_overrides(self)

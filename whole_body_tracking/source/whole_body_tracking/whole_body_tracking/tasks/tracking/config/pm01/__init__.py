@@ -69,46 +69,16 @@ gym.register(
     disable_env_checker=True,
     kwargs={
         "env_cfg_entry_point": flat_env_cfg.PM01FightPlayEnvCfg,
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01FightPPORunnerCfg",
-    },
-)
-
-gym.register(
-    id="Tracking-Flat-PM01-Fight-Push-Robust-Play-v0",
-    entry_point="isaaclab.envs:ManagerBasedRLEnv",
-    disable_env_checker=True,
-    kwargs={
-        "env_cfg_entry_point": flat_env_cfg.PM01FightPushRobustPlayEnvCfg,
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01FightPushRobustPPORunnerCfg",
     },
 )
 
 gym.register(
-    id="Tracking-Flat-PM01-Walk-Play-v0",
+    id="Tracking-Flat-PM01-Wander-Play-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
-        "env_cfg_entry_point": flat_env_cfg.PM01WalkPlayEnvCfg,
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01FlatPPORunnerCfg",
-    },
-)
-
-gym.register(
-    id="Tracking-Flat-PM01-Push-Robust-Play-v0",
-    entry_point="isaaclab.envs:ManagerBasedRLEnv",
-    disable_env_checker=True,
-    kwargs={
-        "env_cfg_entry_point": flat_env_cfg.PM01PushRobustPlayEnvCfg,
+        "env_cfg_entry_point": flat_env_cfg.PM01WanderPlayEnvCfg,
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01PushRobustPPORunnerCfg",
-    },
-)
-
-gym.register(
-    id="Tracking-Flat-PM01-Wo-State-Estimation-Play-v0",
-    entry_point="isaaclab.envs:ManagerBasedRLEnv",
-    disable_env_checker=True,
-    kwargs={
-        "env_cfg_entry_point": flat_env_cfg.PM01FlatWoStateEstimationPlayEnvCfg,
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01FlatPPORunnerCfg",
     },
 )

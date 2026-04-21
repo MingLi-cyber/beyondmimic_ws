@@ -100,6 +100,34 @@ def _resolve_local_checkpoint(log_root_path: str, agent_cfg: RslRlOnPolicyRunner
     return resume_path
 
 
+def _resolve_default_pm01_motion_file(task_name: str) -> str | None:
+    repo_root = pathlib.Path(__file__).resolve().parents[2]
+    motion_dir = repo_root / "motions"
+    if task_name.startswith("Tracking-Flat-PM01-Fight"):
+        return str(motion_dir / "fight_pm01.npz")
+    if task_name.startswith("Tracking-Flat-PM01-Wander"):
+        return str(motion_dir / "walk_wander_pm01.npz")
+    return None
+
+
+def _validate_pm01_task_motion_pair(task_name: str, motion_file: str) -> None:
+    if not task_name.startswith("Tracking-Flat-PM01"):
+        return
+    motion_name = pathlib.Path(motion_file).name.lower()
+    if task_name.startswith("Tracking-Flat-PM01-Fight") and "fight" not in motion_name:
+        raise ValueError(
+            f"Task [{task_name}] expects a fight motion file, got [{motion_file}]. "
+            "Please pass --motion_file <.../fight_pm01.npz>."
+        )
+    if task_name.startswith("Tracking-Flat-PM01-Wander") and not any(
+        key in motion_name for key in ("walk", "wander")
+    ):
+        raise ValueError(
+            f"Task [{task_name}] expects a wander/walk motion file, got [{motion_file}]. "
+            "Please pass --motion_file <.../walk_wander_pm01.npz>."
+        )
+
+
 def _pm01_policy_export_dirs_from_task(task_name: str) -> tuple[str, str] | None:
     prefix = "Tracking-Flat-PM01"
     if not task_name.startswith(prefix):
@@ -228,6 +256,13 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
             print(f"[INFO]: Using motion file from CLI: {args_cli.motion_file}")
             env_cfg.commands.motion.motion_file = args_cli.motion_file
 
+    if args_cli.motion_file is None:
+        task_default_motion_file = _resolve_default_pm01_motion_file(args_cli.task)
+        if task_default_motion_file is not None:
+            env_cfg.commands.motion.motion_file = task_default_motion_file
+            print(f"[INFO]: Using task default motion file: {task_default_motion_file}")
+
+    _validate_pm01_task_motion_pair(args_cli.task, env_cfg.commands.motion.motion_file)
     if not os.path.isfile(env_cfg.commands.motion.motion_file):
         raise FileNotFoundError(
             f"Motion file not found: {env_cfg.commands.motion.motion_file}. "

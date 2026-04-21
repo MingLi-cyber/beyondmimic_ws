@@ -73,6 +73,7 @@ class MotionCommand(CommandTerm):
 
         self.motion = MotionLoader(self.cfg.motion_file, self.body_indexes, device=self.device)
         self.time_steps = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+        self._hold_time_step_after_resample = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
         self.body_pos_relative_w = torch.zeros(self.num_envs, len(cfg.body_names), 3, device=self.device)
         self.body_quat_relative_w = torch.zeros(self.num_envs, len(cfg.body_names), 4, device=self.device)
         self.body_quat_relative_w[:, :, 0] = 1.0
@@ -243,7 +244,14 @@ class MotionCommand(CommandTerm):
     def _resample_command(self, env_ids: Sequence[int]):
         if len(env_ids) == 0:
             return
-        self._adaptive_sampling(env_ids)
+        if self.cfg.start_from_first_frame:
+            self.time_steps[env_ids] = 0
+        else:
+            self._adaptive_sampling(env_ids)
+        if self.cfg.hold_first_frame_after_resample:
+            self._hold_time_step_after_resample[env_ids] = True
+        else:
+            self._hold_time_step_after_resample[env_ids] = False
 
         root_pos = self.body_pos_w[:, 0].clone()
         root_ori = self.body_quat_w[:, 0].clone()
@@ -277,7 +285,14 @@ class MotionCommand(CommandTerm):
         )
 
     def _update_command(self):
-        self.time_steps += 1
+        if self.cfg.hold_first_frame_after_resample:
+            held_env_ids = self._hold_time_step_after_resample.nonzero().flatten()
+            advance_mask = ~self._hold_time_step_after_resample
+            self.time_steps[advance_mask] += 1
+            if len(held_env_ids) > 0:
+                self._hold_time_step_after_resample[held_env_ids] = False
+        else:
+            self.time_steps += 1
         env_ids = torch.where(self.time_steps >= self.motion.time_step_total)[0]
         self._resample_command(env_ids)
 
@@ -287,6 +302,7 @@ class MotionCommand(CommandTerm):
         robot_anchor_quat_w_repeat = self.robot_anchor_quat_w[:, None, :].repeat(1, len(self.cfg.body_names), 1)
 
         delta_pos_w = robot_anchor_pos_w_repeat
+        # Keep command transform identical to training distribution.
         delta_pos_w[..., 2] = anchor_pos_w_repeat[..., 2]
         delta_ori_w = yaw_quat(quat_mul(robot_anchor_quat_w_repeat, quat_inv(anchor_quat_w_repeat)))
 
@@ -341,11 +357,27 @@ class MotionCommand(CommandTerm):
             return
 
         self.current_anchor_visualizer.visualize(self.robot_anchor_pos_w, self.robot_anchor_quat_w)
-        self.goal_anchor_visualizer.visualize(self.anchor_pos_w, self.anchor_quat_w)
+        z_shift = None
+        if self.cfg.align_anchor_height_to_robot:
+            # Visualization-only alignment in the same transformed frame as goal bodies.
+            goal_anchor_pos = self.body_pos_relative_w[:, self.motion_anchor_body_index].clone()
+            goal_anchor_quat = self.body_quat_relative_w[:, self.motion_anchor_body_index]
+            z_shift = self.robot_anchor_pos_w[:, 2] - goal_anchor_pos[:, 2]
+            goal_anchor_pos[:, 2] = self.robot_anchor_pos_w[:, 2]
+            self.goal_anchor_visualizer.visualize(
+                goal_anchor_pos,
+                goal_anchor_quat,
+            )
+        else:
+            self.goal_anchor_visualizer.visualize(self.anchor_pos_w, self.anchor_quat_w)
 
         for i in range(len(self.cfg.body_names)):
             self.current_body_visualizers[i].visualize(self.robot_body_pos_w[:, i], self.robot_body_quat_w[:, i])
-            self.goal_body_visualizers[i].visualize(self.body_pos_relative_w[:, i], self.body_quat_relative_w[:, i])
+            goal_body_pos = self.body_pos_relative_w[:, i]
+            if z_shift is not None:
+                goal_body_pos = goal_body_pos.clone()
+                goal_body_pos[:, 2] += z_shift
+            self.goal_body_visualizers[i].visualize(goal_body_pos, self.body_quat_relative_w[:, i])
 
 
 @configclass
@@ -369,6 +401,9 @@ class MotionCommandCfg(CommandTermCfg):
     adaptive_lambda: float = 0.8
     adaptive_uniform_ratio: float = 0.1
     adaptive_alpha: float = 0.001
+    start_from_first_frame: bool = False
+    align_anchor_height_to_robot: bool = False
+    hold_first_frame_after_resample: bool = False
 
     anchor_visualizer_cfg: VisualizationMarkersCfg = FRAME_MARKER_CFG.replace(prim_path="/Visuals/Command/pose")
     anchor_visualizer_cfg.markers["frame"].scale = (0.2, 0.2, 0.2)
