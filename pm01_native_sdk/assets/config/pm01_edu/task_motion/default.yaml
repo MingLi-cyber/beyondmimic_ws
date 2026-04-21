@@ -35,6 +35,7 @@ tasks:
   - walk
   - dance
   - ready
+  - fight
   key: [ LB, A ]
 
 - motion: walk
@@ -76,10 +77,21 @@ tasks:
 - motion: wander
   period: 0.02
   runner:
-  - name: wander_runner
+  - name: mimic_runner
     enabled: true
     param_tag: wander
   manual_transition:
   - passive
   - pd_stand
   key: [ RB, Y ]
+
+- motion: fight
+  period: 0.02
+  runner:
+  - name: mimic_runner
+    enabled: true
+    param_tag: fight
+  manual_transition:
+  - passive
+  - pd_stand
+  key: [ RB, X ]

@@ -8,7 +8,8 @@ __pycache__/
 *.pth
 *.pkl
 *.npz
-!pm01_native_sdk/assets/config/pm01_edu/pm01_wse_real/trajectories/walk_wander_pm01.npz
+!pm01_native_sdk/assets/config/pm01_edu/wander/trajectories/walk_wander_pm01.npz
+!pm01_native_sdk/assets/config/pm01_edu/fight/trajectories/fight_pm01.npz
 *.onnx
 GVHMR/inputs/checkpoints/
 **/checkpoints/

@@ -49,6 +49,8 @@ mode:
       scope: ready/default
     - tag: wander
       scope: wander/default
+    - tag: fight
+      scope: fight/default
 
   sim:
     - tag: resident_task
@@ -85,3 +87,5 @@ mode:
       scope: ready/default
     - tag: wander
       scope: wander/default
+    - tag: fight
+      scope: fight/default

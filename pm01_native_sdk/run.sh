@@ -13,7 +13,9 @@ readonly dmpfile_dir="/tmp/crashpad/coredump/pending"
 
 echo "[INFO] Exports the environment variables:"
 cd $source_dir
+export ENGINEAI_ROBOTICS_DIR="$source_dir"
 source ./env.sh
+./scripts/prepare_runtime_compat.sh
 
 echo "[INFO] Start the crash monitor:"
 # record the core dump files before the executor is run

@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # Convert ONNX policy exported by whole_body_tracking play.py into MNN format.
-# Default output is SDK wander policy path:
-#   assets/config/pm01_edu/wander/policies/policy.mnn
+# Default output route:
+#   --motion wander -> assets/config/pm01_edu/wander/policies/policy.mnn
+#   --motion fight  -> assets/config/pm01_edu/fight/policies/policy.mnn
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SDK_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -18,10 +19,27 @@ CONDA_ENV="${CONDA_ENV:-$CONDA_ENV_DEFAULT}"
 MNN_CONVERT_BIN="${MNN_CONVERT_BIN:-$MNN_CONVERT_BIN_DEFAULT}"
 
 ONNX_INPUT=""
-OUTPUT_MNN="${SDK_ROOT}/assets/config/pm01_edu/wander/policies/policy.mnn"
+MOTION="wander"
+OUTPUT_MNN=""
 OUTPUT_DIR=""
 OUTPUT_NAME=""
+OUTPUT_OVERRIDDEN=0
 EXTRA_ARGS=()
+
+get_motion_default_output() {
+  case "${MOTION}" in
+    wander)
+      echo "${SDK_ROOT}/assets/config/pm01_edu/wander/policies/policy.mnn"
+      ;;
+    fight)
+      echo "${SDK_ROOT}/assets/config/pm01_edu/fight/policies/policy.mnn"
+      ;;
+    *)
+      echo "[ERROR] Unsupported motion: ${MOTION}. Expected one of: wander, fight" >&2
+      exit 1
+      ;;
+  esac
+}
 
 usage() {
   cat <<EOF
@@ -32,9 +50,9 @@ Options:
   -i, --input-onnx <path>   Input ONNX path.
                             If omitted, auto-detect latest:
                             ${WORKSPACE_ROOT}/whole_body_tracking/logs/rsl_rl/**/exported/policy.onnx
+  -m, --motion <name>       Output route selector: wander | fight (default: wander).
   -o, --output-mnn <path>   Output MNN file path.
-                            Default:
-                            ${SDK_ROOT}/assets/config/pm01_edu/wander/policies/policy.mnn
+                            Default follows --motion route.
   -d, --output-dir <dir>    Output directory (overrides -o directory).
   -n, --name <filename>     Output file name, e.g. policy.mnn
   -h, --help                Show this help.
@@ -47,6 +65,9 @@ Env overrides:
 Examples:
   # Auto-pick latest play exported policy.onnx and write to SDK default policy path
   $(basename "$0")
+
+  # Route output to fight policy dir
+  $(basename "$0") --motion fight
 
   # Convert specific ONNX and write to wander policy dir with custom name
   $(basename "$0") -i /abs/path/policy.onnx -d ${SDK_ROOT}/assets/config/pm01_edu/wander/policies -n policy_custom.mnn
@@ -88,16 +109,23 @@ while [[ $# -gt 0 ]]; do
       ONNX_INPUT="${2:-}"
       shift 2
       ;;
+    -m|--motion)
+      MOTION="${2:-}"
+      shift 2
+      ;;
     -o|--output-mnn)
       OUTPUT_MNN="${2:-}"
+      OUTPUT_OVERRIDDEN=1
       shift 2
       ;;
     -d|--output-dir)
       OUTPUT_DIR="${2:-}"
+      OUTPUT_OVERRIDDEN=1
       shift 2
       ;;
     -n|--name)
       OUTPUT_NAME="${2:-}"
+      OUTPUT_OVERRIDDEN=1
       shift 2
       ;;
     -h|--help)
@@ -116,6 +144,22 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+case "${MOTION}" in
+  wander|fight) ;;
+  *)
+    echo "[ERROR] Unsupported motion: ${MOTION}. Expected one of: wander, fight" >&2
+    exit 1
+    ;;
+esac
+
+if [ "${OUTPUT_OVERRIDDEN}" -eq 0 ]; then
+  OUTPUT_MNN="$(get_motion_default_output)"
+else
+  if [ -z "${OUTPUT_MNN}" ]; then
+    OUTPUT_MNN="$(get_motion_default_output)"
+  fi
+fi
 
 if [ -z "${ONNX_INPUT}" ]; then
   if ! ONNX_INPUT="$(find_latest_onnx)"; then

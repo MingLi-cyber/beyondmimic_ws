@@ -76,4 +76,4 @@ class WanderRunner : public MotionRunner {
 
 }  // namespace runner
 
-REGISTER_RUNNER(WanderRunner, "wander_runner", kMotion)
+REGISTER_RUNNER(WanderRunner, "mimic_runner", kMotion)
