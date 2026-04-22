@@ -1,0 +1,73 @@
+damping_mode:
+  joint_kp:
+    HIP_PITCH: 100.0
+    HIP_ROLL: 100.0
+    HIP_YAW: 100.0
+    KNEE_PITCH: 100.0
+    ANKLE: 20.0
+    SHOULDER: 40.0
+    ELBOW: 50.0
+    WRIST: 20.0
+    HEAD: 20.0
+    WAIST: 400.0
+
+  joint_kd:
+    HIP_PITCH: 50.0
+    HIP_ROLL: 20.0
+    HIP_YAW: 20.0
+    KNEE_PITCH: 50.0
+    ANKLE: 5.0
+    SHOULDER: 25.0
+    ELBOW: 20.0
+    WRIST: 10.0
+    HEAD: 10.0
+    WAIST: 100.0
+
+  tau_ext_threshold:
+    HIP_PITCH: 10.0
+    HIP_ROLL: 5.0
+    HIP_YAW: 5.0
+    KNEE_PITCH: 10.0
+    ANKLE: 3.0
+    SHOULDER: 15.0
+    ELBOW: 10.0
+    WRIST: 10.0
+    HEAD: 4.0
+    WAIST: 15.0
+
+  tau_ext_threshold_release:
+    HIP_PITCH: 7.0
+    HIP_ROLL: 3.5
+    HIP_YAW: 3.5
+    KNEE_PITCH: 7.0
+    ANKLE: 2.0
+    SHOULDER: 2.0
+    ELBOW: 5.0
+    WRIST: 2.0
+    HEAD: 3.0
+    WAIST: 10.0
+
+stand_mode:
+  posture_kp:
+    HIP_PITCH: 120.0
+    HIP_ROLL: 100.0
+    HIP_YAW: 80.0
+    KNEE_PITCH: 120.0
+    ANKLE: 40.0
+    SHOULDER: 80.0
+    ELBOW: 60.0
+    WRIST: 30.0
+    HEAD: 20.0
+    WAIST: 200.0
+
+  posture_kd:
+    HIP_PITCH: 8.0
+    HIP_ROLL: 6.0
+    HIP_YAW: 5.0
+    KNEE_PITCH: 8.0
+    ANKLE: 3.0
+    SHOULDER: 5.0
+    ELBOW: 4.0
+    WRIST: 2.0
+    HEAD: 1.0
+    WAIST: 10.0

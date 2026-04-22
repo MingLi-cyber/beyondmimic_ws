@@ -1,0 +1,9 @@
+prefix=/home/dex/Work/Code/dex_ros2_deploy/third_party/x86/torch
+libdir=/home/dex/Work/Code/dex_ros2_deploy/third_party/x86/torch/lib
+includedir=/home/dex/Work/Code/dex_ros2_deploy/third_party/x86/torch/include
+
+Name: SLEEF
+Description: SIMD Library for Evaluating Elementary Functions, vectorized libm and DFT
+Version: 3.7.0
+Cflags: -I${includedir}
+Libs: -L${libdir} -lsleef

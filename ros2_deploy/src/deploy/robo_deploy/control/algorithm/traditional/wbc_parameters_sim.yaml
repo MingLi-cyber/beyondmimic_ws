@@ -1,0 +1,34 @@
+double_support_contact:
+  mu_x: 0.5
+  mu_y: 0.5
+  fz_max: 1000.0
+  foot_half_length_x: 0.13   # 脚底半长（sagittal，约束 my/CoP_x）
+  foot_half_width_y: 0.055    # 脚底半宽（frontal，约束 mx/CoP_y）
+  mu_yaw: 0.05               # 偏航摩擦系数
+
+qp_regularization:
+  dynamics_weight: 100.0
+  qddot: 1.0e-4
+  tau: 1.0e-5
+  contact_force: 1.0e-6
+
+com_task:
+  kp: [200.0, 200.0, 1400.0]
+  kd: [15.0, 15.0, 45.0]
+  weight: 60.0
+
+base_rotation_task:
+  kp: [800.0, 800.0, 250.0]
+  kd: [30.0, 30.0, 10.0]
+  weight: 80.0
+
+joint_posture_task:
+  weight: 0.4
+
+contact_detection:
+  regularization: 1.0e-6
+
+ContactDection:
+  k_vector: [500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+             500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 500,
+             500, 500, 500, 500, 500, 500, 500, 500]

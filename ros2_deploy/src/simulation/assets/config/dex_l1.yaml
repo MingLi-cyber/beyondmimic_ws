@@ -1,0 +1,14 @@
+urdf: dex_l1.urdf
+xml: dex_l1.xml
+
+model_param:
+  num_total_joints: 30
+  num_contacts: 4
+  num_single_contact_dimensions: 2
+
+sensor:
+  imu_topic: /hardware/imu_info
+
+actuator:
+  joint_state_topic: /hardware/joint_state
+  joint_command_topic: /hardware/joint_command

@@ -1,0 +1,8 @@
+add_subdirectory(mujoco)
+add_subdirectory(eigen)
+add_subdirectory(onnxruntime)
+add_subdirectory(pinocchio)
+add_subdirectory(qpOASES)
+add_subdirectory(ruckig)
+add_subdirectory(torch)
+add_subdirectory(yaml-cpp)

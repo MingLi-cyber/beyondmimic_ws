@@ -1,0 +1,36 @@
+[submodule "third_party/sources/eigen-3.4.1"]
+	path = third_party/sources/eigen-3.4.1
+	url = https://gitlab.com/libeigen/eigen.git
+  branch = 3.4.1
+[submodule "third_party/sources/mujoco-3.2.3"]
+	path = third_party/sources/mujoco-3.2.3
+	url = https://github.com/google-deepmind/mujoco.git
+  branch = 3.2.3
+[submodule "third_party/sources/onnxruntime-1.24.4"]
+	path = third_party/sources/onnxruntime-1.24.4
+	url = git@github.com:microsoft/onnxruntime.git
+  branch = v1.24.4
+[submodule "third_party/sources/yaml-cpp-0.9.0"]
+	path = third_party/sources/yaml-cpp-0.9.0
+	url = https://github.com/jbeder/yaml-cpp.git
+  branch = yaml-cpp-0.9.0
+[submodule "third_party/sources/pytorch-2.7.1"]
+	path = third_party/sources/pytorch-2.7.1
+	url = https://github.com/pytorch/pytorch.git
+	branch = v2.7.1
+[submodule "src/dexe_interfaces"]
+	path = src/dexe_interfaces
+	url = git@192.168.3.16:dexembodied/dexe_interfaces.git
+	branch = zyn/l1
+[submodule "third_party/sources/pinocchio-3.9.0"]
+	path = third_party/sources/pinocchio-3.9.0
+	url = https://github.com/stack-of-tasks/pinocchio.git
+	branch = v3.9.0
+[submodule "third_party/sources/qpOASES-3.2.2"]
+	path = third_party/sources/qpOASES-3.2.2
+	url = https://github.com/coin-or/qpOASES.git
+	branch = releases/3.2.2
+[submodule "third_party/sources/ruckig-0.17.3"]
+	path = third_party/sources/ruckig-0.17.3
+	url = https://github.com/pantor/ruckig.git
+	branch = v0.17.3
