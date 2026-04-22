@@ -116,7 +116,7 @@ motions:
 state_machine:
   # Startup will not enter policy automatically.
   initial_state: idle
-  # auto: 10 buttons -> dinput, >=11 buttons -> xinput.
+  # auto: runtime will match both dinput/xinput mappings and lock to the first matched profile.
   button_profile: auto
   # Logitech F710 default mapping.
   button_index:

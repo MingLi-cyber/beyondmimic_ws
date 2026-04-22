@@ -1,10 +1,18 @@
 import argparse
+import os
 import sys
 from enum import Enum
 from pathlib import Path
 
 import numpy as np
 import rclpy
+
+# Keep MKL/OpenMP runtime deterministic before importing torch.
+os.environ.setdefault("MKL_THREADING_LAYER", "GNU")
+os.environ.setdefault("MKL_SERVICE_FORCE_INTEL", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import torch
 from joint_interfaces.msg import JointCommand
 from rclpy.node import Node
@@ -19,12 +27,8 @@ from sensor_msgs.msg import Imu, JointState, Joy
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 NUM_ACTIONS = 24
-NUM_OBSERVATIONS_LEGACY = 81
 NUM_OBSERVATIONS_TRACKING = 129
-OBSERVATION_DIM_CANDIDATES = (
-    NUM_OBSERVATIONS_LEGACY,
-    NUM_OBSERVATIONS_TRACKING,
-)
+OBSERVATION_DIM_CANDIDATES = (NUM_OBSERVATIONS_TRACKING,)
 
 DEFAULT_POLICY_BY_MOTION = {
     "fight": Path("src/deploy/config/pm01/mimic_assets/motions/fight/pt/policy.pt"),
@@ -93,7 +97,6 @@ RUNTIME_SNAPSHOT_KEYS = (
     "default_joint_pos_ros",
     "joint_stiffness_ros",
     "joint_damping_ros",
-    "legacy_action_scale_scalar",
     "button_index",
     "button_profile",
     "active_button_profile",
@@ -378,14 +381,13 @@ class PolicyInferenceNode(Node):
         self.disable_joy_fsm = disable_joy_fsm
         self.auto_start_policy = auto_start_policy
         self.auto_return_pd_stand = auto_return_pd_stand
-        self._auto_return_warned = False
 
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu"
         )
         self.control_period = 0.02
         self.policy_step_count = 0
-        self.policy_obs_dim = NUM_OBSERVATIONS_LEGACY
+        self.policy_obs_dim = NUM_OBSERVATIONS_TRACKING
         self.policy_call_mode = "obs_only"
         self.time_step_tensor_mode = "scalar"
 
@@ -397,8 +399,12 @@ class PolicyInferenceNode(Node):
         self.motion_joint_pos_policy = None
         self.motion_joint_vel_policy = None
         self.motion_anchor_quat_w = None
-        if self.policy_obs_dim == NUM_OBSERVATIONS_TRACKING:
-            self._load_motion_trajectory()
+        if self.policy_obs_dim != NUM_OBSERVATIONS_TRACKING:
+            raise RuntimeError(
+                f"Only tracking policy is supported now (obs_dim={NUM_OBSERVATIONS_TRACKING}), "
+                f"but detected obs_dim={self.policy_obs_dim}."
+            )
+        self._load_motion_trajectory()
 
         self._validate_policy_output_dim()
 
@@ -465,9 +471,7 @@ class PolicyInferenceNode(Node):
                 self.device,
                 self.policy_call_mode,
                 self.time_step_tensor_mode,
-                str(self.trajectory_path)
-                if self.policy_obs_dim == NUM_OBSERVATIONS_TRACKING
-                else "N/A",
+                str(self.trajectory_path),
                 str(self.config_path),
                 self.dof_vel_scale,
                 self.ang_vel_scale,
@@ -662,43 +666,65 @@ class PolicyInferenceNode(Node):
 
     def joy_callback(self, msg: Joy):
         buttons = list(msg.buttons)
-        self._resolve_button_profile(buttons)
+        if buttons != self.prev_buttons:
+            rising = [
+                idx
+                for idx, value in enumerate(buttons)
+                if value == 1
+                and (idx >= len(self.prev_buttons) or self.prev_buttons[idx] == 0)
+            ]
+            if rising:
+                self.get_logger().info(
+                    "Joy rising buttons=%s (state=%s, profile=%s)"
+                    % (rising, self.control_state.value, self.active_button_profile)
+                )
         self._handle_state_transitions(buttons)
         self.prev_buttons = buttons
         self.joy_buttons = buttons
 
-    def _resolve_button_profile(self, buttons):
-        if self.button_profile == "custom":
-            self.active_button_profile = "custom"
-            return
-        profile = self.button_profile
-        if profile == "auto":
-            # Heuristic:
-            # - 10 buttons: dinput (F710 D mode)
-            # - >=11 buttons: xinput (Xbox/F710 X mode)
-            profile = "xinput" if len(buttons) >= 11 else "dinput"
-        if profile not in DEFAULT_BUTTON_INDEX_BY_PROFILE:
-            return
-        if self.active_button_profile == profile:
-            return
-        self.button_index = DEFAULT_BUTTON_INDEX_BY_PROFILE[profile].copy()
-        self.active_button_profile = profile
-        self.get_logger().info(
-            "Resolved gamepad profile: %s (buttons=%d, mapping=%s)"
-            % (profile, len(buttons), self.button_index)
-        )
-
-    def _is_pressed(self, buttons, name: str) -> bool:
-        idx = self.button_index[name]
+    def _is_pressed(self, buttons, mapping, name: str) -> bool:
+        idx = mapping[name]
         return 0 <= idx < len(buttons) and buttons[idx] == 1
 
-    def _combo_pressed(self, buttons, combo) -> bool:
-        return all(self._is_pressed(buttons, name) for name in combo)
+    def _combo_pressed(self, buttons, mapping, combo) -> bool:
+        return all(self._is_pressed(buttons, mapping, name) for name in combo)
+
+    def _candidate_button_maps(self):
+        if self.button_profile == "custom":
+            return [("custom", self.button_index)]
+
+        if self.button_profile in DEFAULT_BUTTON_INDEX_BY_PROFILE:
+            profile = self.button_profile
+            return [(profile, DEFAULT_BUTTON_INDEX_BY_PROFILE[profile])]
+
+        # auto: try both mappings; keep the currently active one first for stability.
+        ordered_profiles = []
+        if self.active_button_profile in DEFAULT_BUTTON_INDEX_BY_PROFILE:
+            ordered_profiles.append(self.active_button_profile)
+        for profile in ("dinput", "xinput"):
+            if profile not in ordered_profiles:
+                ordered_profiles.append(profile)
+        return [
+            (profile, DEFAULT_BUTTON_INDEX_BY_PROFILE[profile])
+            for profile in ordered_profiles
+        ]
 
     def _combo_rising(self, buttons, combo) -> bool:
-        if not self._combo_pressed(buttons, combo):
-            return False
-        return not self._combo_pressed(self.prev_buttons, combo)
+        for profile, mapping in self._candidate_button_maps():
+            if not self._combo_pressed(buttons, mapping, combo):
+                continue
+            if self._combo_pressed(self.prev_buttons, mapping, combo):
+                continue
+
+            if self.active_button_profile != profile:
+                self.active_button_profile = profile
+                self.button_index = mapping.copy()
+                self.get_logger().info(
+                    "Resolved gamepad profile: %s (mapping=%s)"
+                    % (profile, self.button_index)
+                )
+            return True
+        return False
 
     def _reset_pd_stand_state(self):
         self.pd_stand_start_ros = None
@@ -766,41 +792,30 @@ class PolicyInferenceNode(Node):
         )
 
         self.dof_pos_scale = 1.0
-        self.is_tracking_policy = self.policy_obs_dim == NUM_OBSERVATIONS_TRACKING
-        if self.is_tracking_policy:
-            self.dof_vel_scale = 1.0
-            self.ang_vel_scale = 1.0
-            self.default_joint_pos_ros = self.default_joint_pos_policy[
-                self.nn_to_ros_map
-            ]
-            self.joint_stiffness_ros = self.joint_stiffness_policy[
-                self.nn_to_ros_map
-            ]
-            self.joint_damping_ros = self.joint_damping_policy[
-                self.nn_to_ros_map
-            ]
-            self.legacy_action_scale_scalar = 0.0
-        else:
-            self.dof_vel_scale = float(self.config["legacy_dof_vel_scale"])
-            self.ang_vel_scale = float(self.config["legacy_base_ang_vel_scale"])
-            self.default_joint_pos_ros = np.asarray(
-                self.config["legacy_default_joint_pos_ros"], dtype=np.float32
-            )
-            self.joint_stiffness_ros = np.asarray(
-                self.config["legacy_joint_stiffness_ros"], dtype=np.float32
-            )
-            self.joint_damping_ros = np.asarray(
-                self.config["legacy_joint_damping_ros"], dtype=np.float32
-            )
-            self.legacy_action_scale_scalar = float(
-                self.config["legacy_action_scale_scalar"]
-            )
+        self.is_tracking_policy = True
+        self.dof_vel_scale = 1.0
+        self.ang_vel_scale = 1.0
+        self.default_joint_pos_ros = self.default_joint_pos_policy[
+            self.nn_to_ros_map
+        ]
+        self.joint_stiffness_ros = self.joint_stiffness_policy[
+            self.nn_to_ros_map
+        ]
+        self.joint_damping_ros = self.joint_damping_policy[
+            self.nn_to_ros_map
+        ]
 
         self.button_index = self.config["state_machine_button_index"].copy()
         self.button_profile = self.config["state_machine_button_profile"]
-        self.active_button_profile = "custom"
-        if self.joy_buttons:
-            self._resolve_button_profile(self.joy_buttons)
+        if self.button_profile == "custom":
+            self.active_button_profile = "custom"
+        elif self.button_profile in DEFAULT_BUTTON_INDEX_BY_PROFILE:
+            self.active_button_profile = self.button_profile
+            self.button_index = DEFAULT_BUTTON_INDEX_BY_PROFILE[
+                self.button_profile
+            ].copy()
+        else:
+            self.active_button_profile = "auto"
         self.pd_stand_target_ros = np.asarray(
             self.config["pd_stand_target_ros"], dtype=np.float32
         )
@@ -838,13 +853,17 @@ class PolicyInferenceNode(Node):
         self.policy = target_policy
 
         self._detect_policy_interface()
+        if self.policy_obs_dim != NUM_OBSERVATIONS_TRACKING:
+            raise RuntimeError(
+                f"Only tracking policy is supported now (obs_dim={NUM_OBSERVATIONS_TRACKING}), "
+                f"but detected obs_dim={self.policy_obs_dim}."
+            )
 
         self.motion_frame_count = 0
         self.motion_joint_pos_policy = None
         self.motion_joint_vel_policy = None
         self.motion_anchor_quat_w = None
-        if self.policy_obs_dim == NUM_OBSERVATIONS_TRACKING:
-            self._load_motion_trajectory()
+        self._load_motion_trajectory()
 
         self._validate_policy_output_dim()
         self._apply_motion_config(target_config)
@@ -930,17 +949,7 @@ class PolicyInferenceNode(Node):
                 return
 
     def _should_auto_return_to_pd_stand(self) -> bool:
-        if not self.auto_return_pd_stand:
-            return False
-        if self.policy_obs_dim == NUM_OBSERVATIONS_TRACKING:
-            return self.policy_step_count >= self.motion_frame_count
-        if not self._auto_return_warned:
-            self.get_logger().warning(
-                "auto_return_pd_stand enabled but current policy is non-tracking (obs_dim=%d); no natural end detected."
-                % self.policy_obs_dim
-            )
-            self._auto_return_warned = True
-        return False
+        return self.auto_return_pd_stand and self.policy_step_count >= self.motion_frame_count
 
     def get_gravity_orientation(self, quaternion):
         qw = quaternion[0]
@@ -1004,16 +1013,6 @@ class PolicyInferenceNode(Node):
         anchor_ori_rot_b = body_aligned.T @ ref_aligned
         return anchor_ori_rot_b[:, :2].reshape(-1)
 
-    def _build_legacy_obs(self, qj, dqj, base_ang_vel, projected_gravity):
-        obs = np.zeros(NUM_OBSERVATIONS_LEGACY, dtype=np.float32)
-        obs[0:24] = qj[self.ros_to_nn_map]
-        obs[24:48] = dqj[self.ros_to_nn_map]
-        obs[48:72] = self.action
-        obs[72:75] = base_ang_vel
-        obs[75:78] = self.commands
-        obs[78:81] = projected_gravity
-        return obs
-
     def _build_tracking_obs(self, qj, dqj, base_ang_vel, base_quat_w):
         if self.motion_frame_count <= 0:
             raise RuntimeError("Tracking observation requested, but motion frame count is 0.")
@@ -1039,26 +1038,17 @@ class PolicyInferenceNode(Node):
         obs[105:129] = self.action
         return obs
 
-    def _build_obs(self, qj, dqj, base_ang_vel, projected_gravity, base_quat_w):
-        if self.policy_obs_dim == NUM_OBSERVATIONS_LEGACY:
-            return self._build_legacy_obs(qj, dqj, base_ang_vel, projected_gravity)
-        if self.policy_obs_dim == NUM_OBSERVATIONS_TRACKING:
-            return self._build_tracking_obs(qj, dqj, base_ang_vel, base_quat_w)
-        raise RuntimeError(f"Unsupported policy_obs_dim: {self.policy_obs_dim}")
+    def _build_obs(self, qj, dqj, base_ang_vel, base_quat_w):
+        return self._build_tracking_obs(qj, dqj, base_ang_vel, base_quat_w)
 
     def _map_action_to_ros(self, action_nn: np.ndarray) -> np.ndarray:
-        if self.is_tracking_policy:
-            q_des_policy = (
-                self.default_joint_pos_policy + action_nn * self.action_scale_policy
-            )
-            return q_des_policy[self.nn_to_ros_map]
-        return (
-            action_nn[self.nn_to_ros_map] * self.legacy_action_scale_scalar
-            + self.default_joint_pos_ros
+        q_des_policy = (
+            self.default_joint_pos_policy + action_nn * self.action_scale_policy
         )
+        return q_des_policy[self.nn_to_ros_map]
 
     def _ready_pose_ros(self) -> np.ndarray:
-        if self.is_tracking_policy and self.motion_frame_count > 0:
+        if self.motion_frame_count > 0:
             return self.motion_joint_pos_policy[0][self.nn_to_ros_map]
         return self.default_joint_pos_ros
 
@@ -1101,9 +1091,6 @@ class PolicyInferenceNode(Node):
 
         q = self.imu_data.orientation
         base_quat_w = [q.w, q.x, q.y, q.z]
-        projected_gravity = self.get_gravity_orientation(base_quat_w).astype(
-            np.float32
-        )
 
         base_ang_vel = (
             np.array(
@@ -1192,7 +1179,7 @@ class PolicyInferenceNode(Node):
 
         try:
             obs = self._build_obs(
-                qj, dqj, base_ang_vel, projected_gravity, base_quat_w
+                qj, dqj, base_ang_vel, base_quat_w
             )
         except RuntimeError as err:
             self.get_logger().error(
@@ -1237,6 +1224,8 @@ def parse_args(cli_args):
     )
     parser.add_argument(
         "--policy-path",
+        nargs="?",
+        const="",
         default="",
         help=(
             "Optional policy path (absolute or repo-relative). "
@@ -1245,6 +1234,8 @@ def parse_args(cli_args):
     )
     parser.add_argument(
         "--trajectory-path",
+        nargs="?",
+        const="",
         default="",
         help=(
             "Optional trajectory .npz path (absolute or repo-relative). "
@@ -1253,6 +1244,8 @@ def parse_args(cli_args):
     )
     parser.add_argument(
         "--config-path",
+        nargs="?",
+        const="",
         default="",
         help=(
             "Optional mimic policy config yaml path (absolute or repo-relative). "

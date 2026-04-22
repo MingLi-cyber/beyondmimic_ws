@@ -29,6 +29,44 @@ def _default_policy_python():
     return sys.executable
 
 
+def _policy_runtime_env(default_policy_python: str):
+    env = dict(os.environ)
+    env["MKL_THREADING_LAYER"] = "GNU"
+    env["MKL_SERVICE_FORCE_INTEL"] = "1"
+    env["OMP_NUM_THREADS"] = "1"
+    env["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
+    ld_candidates = []
+    python_prefix = os.path.dirname(os.path.dirname(default_policy_python))
+    python_lib = os.path.join(python_prefix, "lib")
+    if os.path.isdir(python_lib):
+        ld_candidates.append(python_lib)
+
+    conda_prefix = env.get("CONDA_PREFIX", "")
+    if conda_prefix:
+        conda_lib = os.path.join(conda_prefix, "lib")
+        if os.path.isdir(conda_lib):
+            ld_candidates.append(conda_lib)
+
+    home = os.path.expanduser("~")
+    mujocoros_lib = os.path.join(home, "miniconda3", "envs", "mujocoros", "lib")
+    if os.path.isdir(mujocoros_lib):
+        ld_candidates.append(mujocoros_lib)
+
+    existing_ld = env.get("LD_LIBRARY_PATH", "")
+    if existing_ld:
+        ld_candidates.append(existing_ld)
+    if ld_candidates:
+        dedup = []
+        seen = set()
+        for item in ld_candidates:
+            if item not in seen:
+                seen.add(item)
+                dedup.append(item)
+        env["LD_LIBRARY_PATH"] = ":".join(dedup)
+    return env
+
+
 def generate_launch_description():
     record_bag_arg = DeclareLaunchArgument(
         "record_bag",
@@ -56,6 +94,7 @@ def generate_launch_description():
         description="Optional mimic policy YAML config path.",
     )
     default_policy_python = _default_policy_python()
+    policy_process_env = _policy_runtime_env(default_policy_python)
     policy_python_arg = DeclareLaunchArgument(
         "policy_python",
         default_value=default_policy_python,
@@ -97,6 +136,7 @@ def generate_launch_description():
         ],
         output="screen",
         emulate_tty=True,
+        env=policy_process_env,
     )
 
     rosbag_record = ExecuteProcess(
