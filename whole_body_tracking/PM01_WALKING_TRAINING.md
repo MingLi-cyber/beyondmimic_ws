@@ -17,8 +17,8 @@ conda activate isaaclab-300b
 cd beyondmimic_ws/whole_body_tracking
 
 python scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Push-Robust-v0 \
-  --motion_file motions/walk_wander_pm01.npz \
+  --task Tracking-Flat-PM01-Wander-Push-Robust-v0 \
+  --motion_file motions/wander_pm01.npz \
   --headless \
   --logger wandb \
   --log_project_name pm01_walking \
@@ -39,8 +39,8 @@ conda activate isaaclab-300b
 cd beyondmimic_ws/whole_body_tracking
 
 python scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Push-Robust-v0 \
-  --motion_file motions/walk_wander_pm01.npz \
+  --task Tracking-Flat-PM01-Wander-Push-Robust-v0 \
+  --motion_file motions/wander_pm01.npz \
   --headless \
   --logger wandb \
   --log_project_name pm01_walking \
@@ -51,8 +51,8 @@ python scripts/rsl_rl/train.py \
 
 参数说明：
 
-- `--task Tracking-Flat-PM01-Push-Robust-v0`：使用最新抗推任务，包含 push curriculum 和 self-collision。
-- `--motion_file motions/walk_wander_pm01.npz`：使用本地 motion，不走 WandB 动作拉取。
+- `--task Tracking-Flat-PM01-Wander-Push-Robust-v0`：使用最新抗推任务，包含 push curriculum 和 self-collision。
+- `--motion_file motions/wander_pm01.npz`：使用本地 motion，不走 WandB 动作拉取。
 - `--headless`：无窗口训练，适合服务器。
 - `--logger wandb + --log_project_name + --run_name`：训练日志上传到 W&B。
 - `--device cuda:1`：使用第 2 块 GPU。
@@ -141,7 +141,7 @@ Push-Robust 任务额外调整：
   - `pitch=(-0.08, 0.08)`
   - `yaw=(-0.35, 0.35)`
 
-抗推任务（`Tracking-Flat-PM01-Push-Robust-v0`）push curriculum：
+抗推任务（`Tracking-Flat-PM01-Wander-Push-Robust-v0`）push curriculum：
 
 - `step >= 0`
   - `interval: (6.0, 8.0)`
@@ -180,7 +180,7 @@ Push-Robust 任务额外调整：
 ```bash
 python scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-v0 \
-  --motion_file motions/walk_wander_pm01.npz \
+  --motion_file motions/wander_pm01.npz \
   --headless
 ```
 
@@ -189,7 +189,7 @@ python scripts/rsl_rl/train.py \
 ```bash
 python scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Low-Freq-v0 \
-  --motion_file motions/walk_wander_pm01.npz \
+  --motion_file motions/wander_pm01.npz \
   --headless
 ```
 
@@ -198,7 +198,7 @@ python scripts/rsl_rl/train.py \
 ```bash
 python scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Wo-State-Estimation-v0 \
-  --motion_file motions/walk_wander_pm01.npz \
+  --motion_file motions/wander_pm01.npz \
   --headless
 ```
 
@@ -206,9 +206,9 @@ walking 回放：
 
 ```bash
 python scripts/rsl_rl/play.py \
-  --task Tracking-Flat-PM01-Walk-Play-v0 \
+  --task Tracking-Flat-PM01-Wander-Play-v0 \
   --num_envs 1 \
-  --motion_file motions/walk_wander_pm01.npz \
+  --motion_file motions/wander_pm01.npz \
   --load_run <训练目录名> \
   --checkpoint <模型文件名>
 ```
@@ -219,7 +219,7 @@ WSE 回放：
 python scripts/rsl_rl/play.py \
   --task Tracking-Flat-PM01-Wo-State-Estimation-Play-v0 \
   --num_envs 1 \
-  --motion_file motions/walk_wander_pm01.npz
+  --motion_file motions/wander_pm01.npz
 ```
 
 ---
@@ -227,7 +227,7 @@ python scripts/rsl_rl/play.py \
 ## 6. 推荐顺序（当前版本）
 
 1. `Tracking-Flat-PM01-v0`（快速建立 baseline）
-2. `Tracking-Flat-PM01-Push-Robust-v0`（正式抗推训练）
+2. `Tracking-Flat-PM01-Wander-Push-Robust-v0`（正式抗推训练）
 3. `Tracking-Flat-PM01-Low-Freq-v0`（部署频率受限场景）
 4. `Tracking-Flat-PM01-Wo-State-Estimation-v0`（弱观测鲁棒性）
 

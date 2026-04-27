@@ -80,29 +80,29 @@ PM01_FIGHT_INIT_JOINT_POS = {
 }
 
 PM01_WANDER_INIT_JOINT_POS = {
-    "J00_HIP_PITCH_L": -0.1964,
-    "J01_HIP_ROLL_L": -0.0110,
-    "J02_HIP_YAW_L": -0.0184,
-    "J03_KNEE_PITCH_L": 0.2031,
-    "J04_ANKLE_PITCH_L": -0.0225,
-    "J05_ANKLE_ROLL_L": -0.0018,
-    "J06_HIP_PITCH_R": -0.1513,
-    "J07_HIP_ROLL_R": -0.0070,
-    "J08_HIP_YAW_R": -0.2501,
-    "J09_KNEE_PITCH_R": 0.2055,
-    "J10_ANKLE_PITCH_R": -0.0902,
+    "J00_HIP_PITCH_L": -0.24,
+    "J01_HIP_ROLL_L": 0.0,
+    "J02_HIP_YAW_L": 0.0,
+    "J03_KNEE_PITCH_L": 0.48,
+    "J04_ANKLE_PITCH_L": -0.24,
+    "J05_ANKLE_ROLL_L": 0.0,
+    "J06_HIP_PITCH_R": -0.24,
+    "J07_HIP_ROLL_R": 0.0,
+    "J08_HIP_YAW_R": 0.0,
+    "J09_KNEE_PITCH_R": 0.48,
+    "J10_ANKLE_PITCH_R": -0.24,
     "J11_ANKLE_ROLL_R": 0.0,
-    "J12_WAIST_YAW": -0.0607,
-    "J13_SHOULDER_PITCH_L": -0.2362,
-    "J14_SHOULDER_ROLL_L": 1.6587,
-    "J15_SHOULDER_YAW_L": 0.0210,
-    "J16_ELBOW_PITCH_L": -0.0617,
-    "J17_ELBOW_YAW_L": -0.2928,
-    "J18_SHOULDER_PITCH_R": -0.2387,
-    "J19_SHOULDER_ROLL_R": -1.6816,
-    "J20_SHOULDER_YAW_R": -0.1201,
-    "J21_ELBOW_PITCH_R": -0.0431,
-    "J22_ELBOW_YAW_R": 0.2067,
+    "J12_WAIST_YAW": 0.0,
+    "J13_SHOULDER_PITCH_L": 0.2,
+    "J14_SHOULDER_ROLL_L": 0.13,
+    "J15_SHOULDER_YAW_L": 0.0,
+    "J16_ELBOW_PITCH_L": -0.65,
+    "J17_ELBOW_YAW_L": 0.0,
+    "J18_SHOULDER_PITCH_R": 0.2,
+    "J19_SHOULDER_ROLL_R": -0.13,
+    "J20_SHOULDER_YAW_R": 0.0,
+    "J21_ELBOW_PITCH_R": -0.65,
+    "J22_ELBOW_YAW_R": 0.0,
     "J23_HEAD_YAW": 0.0,
 }
 
@@ -116,51 +116,141 @@ PM01_URDF_PATH = (
 ).as_posix()
 
 
-def _joint_value_maps():
-    effort_limit = {}
-    velocity_limit = {}
-    stiffness = {}
-    damping = {}
-    armature = {}
+PM01_EFFORT_LIMITS = {
+    "J00_HIP_PITCH_L": 164.0,
+    "J01_HIP_ROLL_L": 164.0,
+    "J02_HIP_YAW_L": 61.0,
+    "J03_KNEE_PITCH_L": 164.0,
+    "J04_ANKLE_PITCH_L": 61.0,
+    "J05_ANKLE_ROLL_L": 61.0,
+    "J06_HIP_PITCH_R": 164.0,
+    "J07_HIP_ROLL_R": 164.0,
+    "J08_HIP_YAW_R": 61.0,
+    "J09_KNEE_PITCH_R": 164.0,
+    "J10_ANKLE_PITCH_R": 61.0,
+    "J11_ANKLE_ROLL_R": 61.0,
+    "J12_WAIST_YAW": 61.0,
+    "J13_SHOULDER_PITCH_L": 61.0,
+    "J14_SHOULDER_ROLL_L": 61.0,
+    "J15_SHOULDER_YAW_L": 61.0,
+    "J16_ELBOW_PITCH_L": 61.0,
+    "J17_ELBOW_YAW_L": 61.0,
+    "J18_SHOULDER_PITCH_R": 61.0,
+    "J19_SHOULDER_ROLL_R": 61.0,
+    "J20_SHOULDER_YAW_R": 61.0,
+    "J21_ELBOW_PITCH_R": 61.0,
+    "J22_ELBOW_YAW_R": 61.0,
+    "J23_HEAD_YAW": 61.0,
+}
 
-    for joint_name in PM01_JOINT_NAMES:
-        if joint_name.startswith(("J00_", "J01_", "J03_", "J06_", "J07_", "J09_")):
-            effort_limit[joint_name] = 164.0
-            velocity_limit[joint_name] = 26.3
-            stiffness[joint_name] = 200.0 if "HIP_PITCH" in joint_name or "KNEE_PITCH" in joint_name else 150.0
-            damping[joint_name] = 7.0 if "HIP_PITCH" in joint_name or "KNEE_PITCH" in joint_name else 3.0
-            armature[joint_name] = 0.045325
-        elif joint_name.startswith(("J02_", "J04_", "J05_", "J08_", "J10_", "J11_")):
-            effort_limit[joint_name] = 61.0
-            velocity_limit[joint_name] = 35.2
-            stiffness[joint_name] = 150.0
-            damping[joint_name] = 7.0
-            armature[joint_name] = 0.039175
-        elif joint_name == "J12_WAIST_YAW":
-            effort_limit[joint_name] = 61.0
-            velocity_limit[joint_name] = 35.2
-            stiffness[joint_name] = 200.0
-            damping[joint_name] = 3.0
-            armature[joint_name] = 0.039175
-        elif joint_name.startswith(("J13_", "J14_", "J15_", "J16_", "J17_", "J18_", "J19_", "J20_", "J21_", "J22_", "J23_")):
-            effort_limit[joint_name] = 61.0
-            velocity_limit[joint_name] = 35.2
-            stiffness[joint_name] = 80.0
-            damping[joint_name] = 3.0
-            armature[joint_name] = 0.039175
-        else:
-            raise KeyError(f"Unhandled PM01 joint for actuator config: {joint_name}")
+PM01_VELOCITY_LIMITS = {
+    "J00_HIP_PITCH_L": 26.3,
+    "J01_HIP_ROLL_L": 26.3,
+    "J02_HIP_YAW_L": 35.2,
+    "J03_KNEE_PITCH_L": 26.3,
+    "J04_ANKLE_PITCH_L": 35.2,
+    "J05_ANKLE_ROLL_L": 35.2,
+    "J06_HIP_PITCH_R": 26.3,
+    "J07_HIP_ROLL_R": 26.3,
+    "J08_HIP_YAW_R": 35.2,
+    "J09_KNEE_PITCH_R": 26.3,
+    "J10_ANKLE_PITCH_R": 35.2,
+    "J11_ANKLE_ROLL_R": 35.2,
+    "J12_WAIST_YAW": 35.2,
+    "J13_SHOULDER_PITCH_L": 35.2,
+    "J14_SHOULDER_ROLL_L": 35.2,
+    "J15_SHOULDER_YAW_L": 35.2,
+    "J16_ELBOW_PITCH_L": 35.2,
+    "J17_ELBOW_YAW_L": 35.2,
+    "J18_SHOULDER_PITCH_R": 35.2,
+    "J19_SHOULDER_ROLL_R": 35.2,
+    "J20_SHOULDER_YAW_R": 35.2,
+    "J21_ELBOW_PITCH_R": 35.2,
+    "J22_ELBOW_YAW_R": 35.2,
+    "J23_HEAD_YAW": 35.2,
+}
 
-    return effort_limit, velocity_limit, stiffness, damping, armature
+# Matches pm01_native_sdk/assets/config/pm01_edu/rl_walking_example/default.yaml.
+PM01_STIFFNESS = {
+    "J00_HIP_PITCH_L": 110.0,
+    "J01_HIP_ROLL_L": 70.0,
+    "J02_HIP_YAW_L": 70.0,
+    "J03_KNEE_PITCH_L": 110.0,
+    "J04_ANKLE_PITCH_L": 30.0,
+    "J05_ANKLE_ROLL_L": 30.0,
+    "J06_HIP_PITCH_R": 110.0,
+    "J07_HIP_ROLL_R": 70.0,
+    "J08_HIP_YAW_R": 70.0,
+    "J09_KNEE_PITCH_R": 110.0,
+    "J10_ANKLE_PITCH_R": 30.0,
+    "J11_ANKLE_ROLL_R": 30.0,
+    "J12_WAIST_YAW": 80.0,
+    "J13_SHOULDER_PITCH_L": 30.0,
+    "J14_SHOULDER_ROLL_L": 30.0,
+    "J15_SHOULDER_YAW_L": 30.0,
+    "J16_ELBOW_PITCH_L": 30.0,
+    "J17_ELBOW_YAW_L": 30.0,
+    "J18_SHOULDER_PITCH_R": 30.0,
+    "J19_SHOULDER_ROLL_R": 30.0,
+    "J20_SHOULDER_YAW_R": 30.0,
+    "J21_ELBOW_PITCH_R": 30.0,
+    "J22_ELBOW_YAW_R": 30.0,
+    "J23_HEAD_YAW": 50.0,
+}
 
+PM01_DAMPING = {
+    "J00_HIP_PITCH_L": 5.0,
+    "J01_HIP_ROLL_L": 3.0,
+    "J02_HIP_YAW_L": 3.0,
+    "J03_KNEE_PITCH_L": 5.0,
+    "J04_ANKLE_PITCH_L": 0.3,
+    "J05_ANKLE_ROLL_L": 0.3,
+    "J06_HIP_PITCH_R": 5.0,
+    "J07_HIP_ROLL_R": 3.0,
+    "J08_HIP_YAW_R": 3.0,
+    "J09_KNEE_PITCH_R": 5.0,
+    "J10_ANKLE_PITCH_R": 0.3,
+    "J11_ANKLE_ROLL_R": 0.3,
+    "J12_WAIST_YAW": 5.0,
+    "J13_SHOULDER_PITCH_L": 0.3,
+    "J14_SHOULDER_ROLL_L": 0.3,
+    "J15_SHOULDER_YAW_L": 0.3,
+    "J16_ELBOW_PITCH_L": 0.3,
+    "J17_ELBOW_YAW_L": 0.3,
+    "J18_SHOULDER_PITCH_R": 0.3,
+    "J19_SHOULDER_ROLL_R": 0.3,
+    "J20_SHOULDER_YAW_R": 0.3,
+    "J21_ELBOW_PITCH_R": 0.3,
+    "J22_ELBOW_YAW_R": 0.3,
+    "J23_HEAD_YAW": 0.3,
+}
 
-(
-    PM01_EFFORT_LIMITS,
-    PM01_VELOCITY_LIMITS,
-    PM01_STIFFNESS,
-    PM01_DAMPING,
-    PM01_ARMATURE,
-) = _joint_value_maps()
+PM01_ARMATURE = {
+    "J00_HIP_PITCH_L": 0.045325,
+    "J01_HIP_ROLL_L": 0.045325,
+    "J02_HIP_YAW_L": 0.039175,
+    "J03_KNEE_PITCH_L": 0.045325,
+    "J04_ANKLE_PITCH_L": 0.039175,
+    "J05_ANKLE_ROLL_L": 0.039175,
+    "J06_HIP_PITCH_R": 0.045325,
+    "J07_HIP_ROLL_R": 0.045325,
+    "J08_HIP_YAW_R": 0.039175,
+    "J09_KNEE_PITCH_R": 0.045325,
+    "J10_ANKLE_PITCH_R": 0.039175,
+    "J11_ANKLE_ROLL_R": 0.039175,
+    "J12_WAIST_YAW": 0.039175,
+    "J13_SHOULDER_PITCH_L": 0.039175,
+    "J14_SHOULDER_ROLL_L": 0.039175,
+    "J15_SHOULDER_YAW_L": 0.039175,
+    "J16_ELBOW_PITCH_L": 0.039175,
+    "J17_ELBOW_YAW_L": 0.039175,
+    "J18_SHOULDER_PITCH_R": 0.039175,
+    "J19_SHOULDER_ROLL_R": 0.039175,
+    "J20_SHOULDER_YAW_R": 0.039175,
+    "J21_ELBOW_PITCH_R": 0.039175,
+    "J22_ELBOW_YAW_R": 0.039175,
+    "J23_HEAD_YAW": 0.039175,
+}
 
 
 def _build_pm01_cfg(init_joint_pos: dict[str, float]) -> ArticulationCfg:
@@ -214,8 +304,29 @@ PM01_FIGHT_CFG = _build_pm01_cfg(PM01_FIGHT_INIT_JOINT_POS)
 PM01_CFG = PM01_WANDER_CFG
 
 
-PM01_ACTION_SCALE = {}
-for joint_name in PM01_JOINT_NAMES:
-    stiffness = PM01_STIFFNESS[joint_name]
-    if stiffness:
-        PM01_ACTION_SCALE[joint_name] = 0.25 * PM01_EFFORT_LIMITS[joint_name] / stiffness
+PM01_ACTION_SCALE = {
+    "J00_HIP_PITCH_L": 0.5,
+    "J01_HIP_ROLL_L": 0.2,
+    "J02_HIP_YAW_L": 0.2,
+    "J03_KNEE_PITCH_L": 0.5,
+    "J04_ANKLE_PITCH_L": 0.5,
+    "J05_ANKLE_ROLL_L": 0.2,
+    "J06_HIP_PITCH_R": 0.5,
+    "J07_HIP_ROLL_R": 0.2,
+    "J08_HIP_YAW_R": 0.2,
+    "J09_KNEE_PITCH_R": 0.5,
+    "J10_ANKLE_PITCH_R": 0.5,
+    "J11_ANKLE_ROLL_R": 0.2,
+    "J12_WAIST_YAW": 0.07625,
+    "J13_SHOULDER_PITCH_L": 0.2,
+    "J14_SHOULDER_ROLL_L": 0.2,
+    "J15_SHOULDER_YAW_L": 0.05,
+    "J16_ELBOW_PITCH_L": 0.2,
+    "J17_ELBOW_YAW_L": 0.05,
+    "J18_SHOULDER_PITCH_R": 0.2,
+    "J19_SHOULDER_ROLL_R": 0.2,
+    "J20_SHOULDER_YAW_R": 0.05,
+    "J21_ELBOW_PITCH_R": 0.2,
+    "J22_ELBOW_YAW_R": 0.05,
+    "J23_HEAD_YAW": 0.190625,
+}

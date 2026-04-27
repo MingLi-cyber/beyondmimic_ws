@@ -106,7 +106,7 @@ def _resolve_default_pm01_motion_file(task_name: str) -> str | None:
     if task_name.startswith("Tracking-Flat-PM01-Fight"):
         return str(motion_dir / "fight_pm01.npz")
     if task_name.startswith("Tracking-Flat-PM01-Wander"):
-        return str(motion_dir / "walk_wander_pm01.npz")
+        return str(motion_dir / "wander_pm01.npz")
     return None
 
 
@@ -124,7 +124,7 @@ def _validate_pm01_task_motion_pair(task_name: str, motion_file: str) -> None:
     ):
         raise ValueError(
             f"Task [{task_name}] expects a wander/walk motion file, got [{motion_file}]. "
-            "Please pass --motion_file <.../walk_wander_pm01.npz>."
+            "Please pass --motion_file <.../wander_pm01.npz>."
         )
 
 

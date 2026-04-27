@@ -24,7 +24,7 @@ gym.register(
 )
 
 gym.register(
-    id="Tracking-Flat-PM01-Push-Robust-v0",
+    id="Tracking-Flat-PM01-Wander-Push-Robust-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
