@@ -167,7 +167,7 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/csv_to_npz.py \
 
 当前脚本的输出文件会保存到：
 
-- `/home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz`
+- `/home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz`
 
 注意：有些时候生成的动作与地面会有高度差，会导致训练失败，需要回调：
 
@@ -204,7 +204,7 @@ timeout 120s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/csv_to_
 确认动作文件已经生成：
 
 ```bash
-ls -lh /home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz
+ls -lh /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz
 ```
 
 如果这一步文件不存在，后面的训练会直接报 `Motion file not found`。
@@ -218,7 +218,7 @@ ls -lh /home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz
 ```bash
 timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Fight-Push-Robust-v0 \
-  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz \
   --num_envs 1 \
   --max_iterations 5 \
   --headless
@@ -245,7 +245,7 @@ cd beyondmimic_ws/whole_body_tracking
 
 python scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Fight-Push-Robust-v0 \
-  --motion_file motions/fight_pm01.npz \
+  --motion_file assets/motions/fight_pm01.npz \
   --headless \
   --logger wandb \
   --log_project_name pm01_fighting \
@@ -258,7 +258,7 @@ python scripts/rsl_rl/train.py \
 参数说明：
 
 - `--task Tracking-Flat-PM01-Fight-Push-Robust-v0`：PM01 搏击专用平地配置
-- `--motion_file motions/fight_pm01.npz`：本地参考动作文件，不会去 WandB 拉动作
+- `--motion_file assets/motions/fight_pm01.npz`：本地参考动作文件，不会去 WandB 拉动作
 - `--headless`：无窗口运行 Isaac Sim
 - `--logger wandb`：训练日志写到 Weights & Biases
 - `--log_project_name pm01_fighting`：W&B 项目名
@@ -339,7 +339,7 @@ PM01FightFlatEnvCfg 额外改动：
 ```bash
 python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Low-Freq-v0 \
-  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz \
   --headless
 ```
 
@@ -348,7 +348,7 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
 ```bash
 python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Wo-State-Estimation-v0 \
-  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz \
   --headless
 ```
 
@@ -406,7 +406,7 @@ conda activate env_isaaclab
 python scripts/rsl_rl/play.py \
   --task Tracking-Flat-PM01-Fight-Play-v0 \
   --num_envs 1 \
-  --motion_file /home/dex/beyondmimic_ws/whole_body_tracking/motions/fight_pm01.npz
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz
 ```
 
 如果你要录视频，可以额外加 `--video --video_length 300`。
@@ -433,7 +433,7 @@ cd beyondmimic_ws/whole_body_tracking
 
 python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --task Tracking-Flat-PM01-Fight-Push-Robust-v0 \
-  --motion_file /home/dex/beyondmimic_ws/asserts/motions/fight_pm01.npz \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz \
   --logger wandb \
   --log_project_name pm01_mimic \
   --run_name pm01_mimic_fight \
@@ -486,28 +486,86 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/play.py \
 | policy.pt | `assets/policies/fight/policy.pt` |
 | fight_pm01.npz | `assets/motions/fight_pm01.npz` |
 
-### 12.2 MuJoCo 仿真
+### 12.2 EngineAI ROS2 工作空间
+
+`engineai_ros2_workspace/` 是 PM01 机器人的 ROS2 接口仓库，包含通信协议、仿真器和示例代码，是部署的基础依赖。
+
+```
+engineai_ros2_workspace/
+├── src/
+│   ├── interface_protocol/   # ROS2 通信协议定义（msg/srv）
+│   ├── interface_example/    # 接口示例（关节控制、RL 部署等）
+│   ├── simulation/mujoco/    # MuJoCo 仿真器
+│   └── third_party/          # 第三方依赖库
+├── scripts/
+│   ├── build_nodes.sh        # 一键构建脚本
+│   ├── sync_src.sh           # 同步源码到机器人板载计算机
+│   └── install.sh            # 安装脚本
+└── docs/
+```
+
+环境要求：Ubuntu 22.04 + ROS2 Humble，GCC >= 11, CMake >= 3.22, Python >= 3.10。
+
+环境变量（写入 `~/.bashrc`）：
+
+```bash
+export ROS_DOMAIN_ID=69
+export ROS_LOCALHOST_ONLY=0
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+```
+
+构建：
+
+```bash
+cd /home/dex/beyondmimic_ws/engineai_ros2_workspace
+./src/third_party/install.sh          # 首次安装第三方依赖
+./scripts/build_nodes.sh sim          # 构建仿真器 + 示例
+source install/setup.bash
+```
+
+详细说明见 [engineai_ros2_workspace/README.md](engineai_ros2_workspace/README.md)。
+
+### 12.3 MuJoCo 仿真
 
 在本地启动 PM01 MuJoCo 仿真环境：
 
 ```bash
-source /home/dexforce/engineai_ros2_workspace/install/setup.bash
+source /home/dex/beyondmimic_ws/engineai_ros2_workspace/install/setup.bash
+conda activate ros2
 ros2 launch mujoco_simulator mujoco_simulator.launch.py
 ```
 
 仿真启动后，再在另一个终端运行部署脚本，策略会通过 ROS2 topic 与 MuJoCo 仿真中的 PM01 交互。
 
-### 12.3 真机部署
+> 运行仿真时不要连接真实机器人，或在环境变量中设置 `ROS_LOCALHOST_ONLY=1`。
 
-在机器人上的 ROS2 环境中运行：
+### 12.4 真机部署
 
-```bash
-# 先 source EngineAI ROS2 workspace
-source /home/dexforce/engineai_ros2_workspace/install/setup.bash
+通过机器人背部 Ethernet 接口连接（内网 192.168.0.0/24）。不要使用 USB 网卡。
 
-cd /home/dex/beyondmimic_ws/deploy
-python3 ros2_deploy_fight_mimic.py
-```
+部署步骤：
+
+> **注意**：进入 PD 模式之前必须将机器人摆正（站立姿态，关节大致对齐默认位置），否则无法进入 PD-stand 模式。
+![alt text](init_front.jpg)
+![alt text](init_side.jpg)
+![alt text](init_back.jpg)
+
+1. 开机时，红灯闪烁，长按急停，进入idle模式
+2. 遥控器LB+RB，进入passive模式。
+3. 遥控器LB+A，进入 pd-stand 模式，确认机器人站稳
+4. 遥控器LB+⬅️，进入关节桥接模式（joint bridge），绿灯常亮
+5. 确认运动状态：
+   ```bash
+   ros2 topic echo /motion/motion_state
+   ```
+   确认输出为 `joint_bridge` 后继续
+6. 运行部署脚本：
+   ```bash
+   source /home/dex/beyondmimic_ws/engineai_ros2_workspace/install/setup.bash
+   conda activate ros2
+   cd /home/dex/beyondmimic_ws/deploy
+   python3 ros2_deploy_fight_mimic.py
+   ```
 
 部署脚本会：
 
@@ -517,7 +575,7 @@ python3 ros2_deploy_fight_mimic.py
 4. 经过 ready 插值阶段后进入 policy 推理模式
 5. 发布 `JointCommand` 到 `/hardware/joint_command`
 
-### 12.3 关键参数
+### 12.5 关键参数
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
@@ -531,7 +589,7 @@ python3 ros2_deploy_fight_mimic.py
 | `--base-ang-vel-scale` | 1.0 | 基座角速度缩放 |
 | `--joint-vel-scale` | 1.0 | 关节速度缩放 |
 
-### 12.4 部署参数对齐
+### 12.6 部署参数对齐
 
 部署脚本中的 `DEFAULT_JOINT_POS_POLICY`、`ACTION_SCALE_POLICY`、`JOINT_STIFFNESS_POLICY`、`JOINT_DAMPING_POLICY` 已与训练端 `pm01.py` 对齐。训练时若修改了默认关节姿态或 action scale，需要同步更新部署脚本。
 

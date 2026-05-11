@@ -39,7 +39,7 @@ from isaaclab.utils.math import axis_angle_from_quat, quat_conjugate, quat_mul, 
 from whole_body_tracking.robots.registry import get_robot_tracking_spec
 
 ROBOT_SPEC = get_robot_tracking_spec(args_cli.robot)
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "motions"
+OUTPUT_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "motions"
 
 @configclass
 class ReplayMotionsSceneCfg(InteractiveSceneCfg):
