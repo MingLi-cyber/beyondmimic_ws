@@ -637,3 +637,61 @@ timeout 120s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/
 - 控制台里仍可能看到 `policy` deprecated warning，这是旧配置风格的提示，不再阻塞训练
 - 控制台里仍可能看到部分 `Isaac Sim / URDF` 警告，这些在当前验证中未阻塞训练完成
 - 如果后续要进一步清理 warning，可以把各机器人 PPO 配置从旧版 `policy` 写法升级为新版原生 `actor/critic` 写法
+
+## 记录 07：部署时参考轨迹不从 NPZ 读取，而是嵌入 policy.pt 的设计原因
+
+### 问题：`ros2_deploy_fight_mimic.py` 中 `_get_reference()` 为什么传入全零观测让 policy 输出参考轨迹，而不是直接读 NPZ？
+
+现象：部署脚本里有 `fight_pm01.npz`，但只用于获取总帧数（`_load_motion_frame_count`），真正的参考关节位置、速度、朝向全部通过 `policy.forward(zero_obs, time_step)` 从 `policy.pt` 内部获取。
+
+结论：
+
+- 这是有意设计，不是实现疏忽
+- 目的是消除 policy 权重和参考轨迹之间的版本错配风险
+
+版本错配场景：
+
+- 你训练了一个 `policy.pt`，参考动作是视频 A 生成的 500 帧数据
+- 几周后你用视频 B 重新生成了一份 `fight_pm01.npz`（600 帧，关节轨迹也不同）
+- 部署时用了新的 `policy.pt`，但忘记更新 NPZ，或者反过来
+- 没有任何报错——NPZ 能正常读、policy 能正常跑
+- 但策略追的目标轨迹跟训练时见过的完全不同，在未见过的状态区域做外推，表现退化
+- 你不会第一时间怀疑是"两个文件不搭"
+
+实现方式：
+
+- 导出脚本 `exporter.py` 中，`_OnnxMotionPolicyExporter` 在构造时把训练用的参考轨迹（`joint_pos`, `joint_vel`, `body_pos_w`, `body_quat_w`, `body_lin_vel_w`, `body_ang_vel_w`）全部以 tensor buffer 形式保存在模块属性中
+- `forward(x, time_step)` 将 `time_step` 作为查表索引，同时返回 policy 推理的 action 和对应帧的参考数据
+- `torch.jit.trace` 导出后，一个 `policy.pt` 文件 = 网络权重 + 完整参考轨迹，自包含、不可分割
+
+为什么不全用 ONNX：
+
+- `policy.onnx` 同样导出了完整的 7 个输出（含全部参考数据），理论上也可以用于部署
+- 但 ONNX 推理需要 `onnxruntime`，部署环境不一定有；TorchScript 只需要 `torch`，部署机通常已有
+- 因此部署脚本统一使用 `policy.pt`
+
+设计收益：
+
+- **版本一致性保证**：一个文件就是一个完整部署单元，不存在"选错配套文件"这件事
+- **零额外成本**：一次 GPU 前向推理顺便完成查表，不需要额外 IO
+- **部署简化**：只需携带一个 `policy.pt`，不依赖外部 NPZ 的版本匹配
+
+### 问题 2：参考轨迹嵌入后，`output[3]` 是什么，为什么部署脚本不用？
+
+结论：
+
+- `output[3]` 是 `body_pos_w`（参考 anchor body 的世界坐标位置）
+
+`exporter.py` 定义的 7 个输出：
+
+| 索引 | 名称 | 部署脚本是否使用 |
+|------|------|-----------------|
+| output[0] | actions | 是 — 发给机器人 |
+| output[1] | joint_pos | 是 — 构建观测中的参考关节位置 |
+| output[2] | joint_vel | 是 — 构建观测中的参考关节速度 |
+| output[3] | body_pos_w | 否 — 绝对世界位置，真机无全局定位 |
+| output[4] | body_quat_w | 是 — yaw 对齐 + 构建观测 |
+| output[5] | body_lin_vel_w | 否 — 当前观测不需要 |
+| output[6] | body_ang_vel_w | 否 — 当前观测不需要 |
+
+`body_pos_w` 是参考轨迹在 Isaac Sim 世界坐标系下的绝对位置。真机没有全局定位系统，无法提供自身世界坐标，因此自然无法使用这个信号来做观测对齐。部署脚本的核心对齐逻辑只依赖 yaw 朝向（`body_quat_w`），而非绝对位置。
