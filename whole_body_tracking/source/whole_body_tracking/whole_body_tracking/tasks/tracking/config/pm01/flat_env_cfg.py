@@ -276,7 +276,7 @@ def _apply_deterministic_play_overrides(cfg: TrackingEnvCfg) -> None:
 class PM01FightPlayEnvCfg(PM01FightPushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.episode_length_s = 12.0
+        self.episode_length_s = 30.0
         _apply_deterministic_play_overrides(self)
 
 

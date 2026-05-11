@@ -464,7 +464,9 @@ class PM01FightMimicDeployNode(Node):
         base_ang_vel: np.ndarray,
         reference: dict[str, np.ndarray],
     ) -> np.ndarray:
-        ref_anchor_quat = reference["body_quat_w"][0]
+        ref_anchor_quat = reference["body_quat_w"]
+        if ref_anchor_quat.ndim > 1:
+            ref_anchor_quat = ref_anchor_quat[0]
         self._update_yaw_alignment(base_quat_wxyz, ref_anchor_quat)
 
         q_policy = q_ros[POLICY_TO_ROS]
