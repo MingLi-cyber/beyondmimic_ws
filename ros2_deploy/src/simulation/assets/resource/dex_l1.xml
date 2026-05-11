@@ -1,4 +1,0 @@
-<mujoco model="global_model">
-  <include file="robot/dex_l1/xml/serial_dex_l1.xml"/>
-  <include file="environment/ground.xml"/>
-</mujoco>
