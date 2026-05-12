@@ -105,6 +105,8 @@ def _resolve_default_pm01_motion_file(task_name: str) -> str | None:
     motion_dir = repo_root / "motions"
     if task_name.startswith("Tracking-Flat-PM01-Fight"):
         return str(motion_dir / "fight_pm01.npz")
+    if task_name.startswith("Tracking-Flat-PM01-Dance"):
+        return str(motion_dir / "dance_pm01.npz")
     if task_name.startswith("Tracking-Flat-PM01-Wander"):
         return str(motion_dir / "wander_pm01.npz")
     return None
@@ -118,6 +120,11 @@ def _validate_pm01_task_motion_pair(task_name: str, motion_file: str) -> None:
         raise ValueError(
             f"Task [{task_name}] expects a fight motion file, got [{motion_file}]. "
             "Please pass --motion_file <.../fight_pm01.npz>."
+        )
+    if task_name.startswith("Tracking-Flat-PM01-Dance") and "dance" not in motion_name:
+        raise ValueError(
+            f"Task [{task_name}] expects a dance motion file, got [{motion_file}]. "
+            "Please pass --motion_file <.../dance_pm01.npz>."
         )
     if task_name.startswith("Tracking-Flat-PM01-Wander") and not any(
         key in motion_name for key in ("walk", "wander")
@@ -144,6 +151,9 @@ def _pm01_policy_export_dirs_from_task(task_name: str) -> tuple[str, str] | None
     parts = [part for part in suffix.split("-") if part]
     if parts and parts[0] == "Fight":
         category = "fight"
+        parts = parts[1:]
+    elif parts and parts[0] == "Dance":
+        category = "dance"
         parts = parts[1:]
     else:
         category = "walk"
