@@ -172,20 +172,20 @@ JOINT_STIFFNESS_POLICY = np.array(
         26.45,   # J13_SHOULDER_PITCH_L
         26.45,   # J18_SHOULDER_PITCH_R
         26.45,   # J23_HEAD_YAW
-        26.45,   # J02_HIP_YAW_L
-        26.45,   # J08_HIP_YAW_R
+        60.0,    # J02_HIP_YAW_L
+        60.0,    # J08_HIP_YAW_R
         26.45,   # J14_SHOULDER_ROLL_L
         26.45,   # J19_SHOULDER_ROLL_R
         178.84,  # J03_KNEE_PITCH_L
         178.84,  # J09_KNEE_PITCH_R
         26.45,   # J15_SHOULDER_YAW_L
         26.45,   # J20_SHOULDER_YAW_R
-        26.45,   # J04_ANKLE_PITCH_L
-        26.45,   # J10_ANKLE_PITCH_R
+        80.0,    # J04_ANKLE_PITCH_L
+        80.0,    # J10_ANKLE_PITCH_R
         26.45,   # J16_ELBOW_PITCH_L
         26.45,   # J21_ELBOW_PITCH_R
-        26.45,   # J05_ANKLE_ROLL_L
-        26.45,   # J11_ANKLE_ROLL_R
+        80.0,    # J05_ANKLE_ROLL_L
+        80.0,    # J11_ANKLE_ROLL_R
         26.45,   # J17_ELBOW_YAW_L
         26.45,   # J22_ELBOW_YAW_R
     ],
@@ -206,22 +206,84 @@ JOINT_DAMPING_POLICY = np.array(
         1.68,    # J08_HIP_YAW_R
         1.68,    # J14_SHOULDER_ROLL_L
         1.68,    # J19_SHOULDER_ROLL_R
-        11.39,   # J03_KNEE_PITCH_L
-        11.39,   # J09_KNEE_PITCH_R
+        7.0,     # J03_KNEE_PITCH_L
+        7.0,     # J09_KNEE_PITCH_R
         1.68,    # J15_SHOULDER_YAW_L
         1.68,    # J20_SHOULDER_YAW_R
         0.5,     # J04_ANKLE_PITCH_L
         0.5,     # J10_ANKLE_PITCH_R
         1.68,    # J16_ELBOW_PITCH_L
         1.68,    # J21_ELBOW_PITCH_R
-        0.5,     # J05_ANKLE_ROLL_L
-        0.5,     # J11_ANKLE_ROLL_R
+        5.0,     # J05_ANKLE_ROLL_L
+        5.0,     # J11_ANKLE_ROLL_R
         1.68,    # J17_ELBOW_YAW_L
         1.68,    # J22_ELBOW_YAW_R
     ],
     dtype=np.float32,
 )
 # fmt: on
+
+# Ready-phase PD gains from pm01_native_sdk pd_stand/default.yaml, ROS order.
+# Used only during _run_ready to smoothly guide the robot to the first reference frame.
+READY_STIFFNESS_ROS = np.array(
+    [
+        200.0,  # J00_HIP_PITCH_L
+        200.0,  # J01_HIP_ROLL_L
+        380.0,  # J02_HIP_YAW_L
+        450.0,  # J03_KNEE_PITCH_L
+        400.0,  # J04_ANKLE_PITCH_L
+        200.0,  # J05_ANKLE_ROLL_L
+        200.0,  # J06_HIP_PITCH_R
+        200.0,  # J07_HIP_ROLL_R
+        380.0,  # J08_HIP_YAW_R
+        450.0,  # J09_KNEE_PITCH_R
+        400.0,  # J10_ANKLE_PITCH_R
+        200.0,  # J11_ANKLE_ROLL_R
+        200.0,  # J12_WAIST_YAW
+        250.0,  # J13_SHOULDER_PITCH_L
+        250.0,  # J14_SHOULDER_ROLL_L
+        250.0,  # J15_SHOULDER_YAW_L
+        250.0,  # J16_ELBOW_PITCH_L
+        250.0,  # J17_ELBOW_YAW_L
+        250.0,  # J18_SHOULDER_PITCH_R
+        250.0,  # J19_SHOULDER_ROLL_R
+        250.0,  # J20_SHOULDER_YAW_R
+        250.0,  # J21_ELBOW_PITCH_R
+        250.0,  # J22_ELBOW_YAW_R
+        100.0,  # J23_HEAD_YAW
+    ],
+    dtype=np.float32,
+)
+
+READY_DAMPING_ROS = np.array(
+    [
+        5.0,  # J00_HIP_PITCH_L
+        5.0,  # J01_HIP_ROLL_L
+        5.0,  # J02_HIP_YAW_L
+        5.0,  # J03_KNEE_PITCH_L
+        2.0,  # J04_ANKLE_PITCH_L
+        2.0,  # J05_ANKLE_ROLL_L
+        5.0,  # J06_HIP_PITCH_R
+        5.0,  # J07_HIP_ROLL_R
+        5.0,  # J08_HIP_YAW_R
+        5.0,  # J09_KNEE_PITCH_R
+        2.0,  # J10_ANKLE_PITCH_R
+        2.0,  # J11_ANKLE_ROLL_R
+        1.0,  # J12_WAIST_YAW
+        1.0,  # J13_SHOULDER_PITCH_L
+        1.0,  # J14_SHOULDER_ROLL_L
+        1.0,  # J15_SHOULDER_YAW_L
+        1.0,  # J16_ELBOW_PITCH_L
+        1.0,  # J17_ELBOW_YAW_L
+        1.0,  # J18_SHOULDER_PITCH_R
+        1.0,  # J19_SHOULDER_ROLL_R
+        1.0,  # J20_SHOULDER_YAW_R
+        1.0,  # J21_ELBOW_PITCH_R
+        1.0,  # J22_ELBOW_YAW_R
+        1.0,  # J23_HEAD_YAW
+    ],
+    dtype=np.float32,
+)
 
 
 def quat_normalize(quat_wxyz: np.ndarray) -> np.ndarray:
@@ -500,9 +562,14 @@ class PM01DanceMimicDeployNode(Node):
         self,
         position_ros: np.ndarray,
         velocity_ros: np.ndarray | None = None,
+        stiffness_ros: np.ndarray | None = None,
+        damping_ros: np.ndarray | None = None,
     ) -> JointCommand:
         velocity = np.zeros(NUM_ACTIONS, dtype=np.float32) if velocity_ros is None else velocity_ros.astype(np.float32)
         zeros = [0.0] * NUM_ACTIONS
+
+        _stiffness = stiffness_ros if stiffness_ros is not None else self.joint_stiffness_ros
+        _damping = damping_ros if damping_ros is not None else self.joint_damping_ros
 
         cmd = JointCommand()
         if hasattr(cmd, "header"):
@@ -514,8 +581,8 @@ class PM01DanceMimicDeployNode(Node):
         set_torque_feedforward(cmd, zeros)
         if hasattr(cmd, "torque"):
             cmd.torque = zeros
-        cmd.stiffness = [float(value) for value in self.joint_stiffness_ros]
-        cmd.damping = [float(value) for value in self.joint_damping_ros]
+        cmd.stiffness = [float(value) for value in _stiffness]
+        cmd.damping = [float(value) for value in _damping]
         if hasattr(cmd, "parallel_parser_type"):
             cmd.parallel_parser_type = 0
         return cmd
@@ -533,7 +600,7 @@ class PM01DanceMimicDeployNode(Node):
             self.ready_duration,
             self.ready_elapsed,
         )
-        self.pub_cmd.publish(self._build_joint_command(q_des, qd_des))
+        self.pub_cmd.publish(self._build_joint_command(q_des, qd_des, READY_STIFFNESS_ROS, READY_DAMPING_ROS))
 
         self.ready_elapsed += self.control_period
         if self.ready_elapsed >= self.ready_duration:
@@ -589,7 +656,7 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     parser.add_argument("--joint-command-topic", default="/hardware/joint_command")
     parser.add_argument("--simulation-dt", type=float, default=0.001)
     parser.add_argument("--control-decimation", type=int, default=20)
-    parser.add_argument("--ready-duration", type=float, default=2.0)
+    parser.add_argument("--ready-duration", type=float, default=3.0)
     parser.add_argument("--start-step", type=int, default=0)
     parser.add_argument("--auto-stop", action="store_true")
     parser.add_argument("--base-ang-vel-scale", type=float, default=1.0)

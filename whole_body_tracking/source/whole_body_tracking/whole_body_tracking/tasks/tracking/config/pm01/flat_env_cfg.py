@@ -6,7 +6,7 @@ from whole_body_tracking.assets import DEFAULT_MOTION_FILE
 from whole_body_tracking.robots.pm01 import (
     PM01_ACTION_SCALE,
     PM01_ANCHOR_BODY_NAME,
-    PM01_DANCE_CFG,
+    PM01_DANCE_MIMIC_CFG,
     PM01_FIGHT_CFG,
     PM01_TRACKED_BODY_NAMES,
     PM01_WANDER_CFG,
@@ -73,7 +73,7 @@ PUSH_VELOCITY_SCHEDULE = [
 ]
 
 FIGHT_PUSH_VELOCITY_SCALE = 0.3
-DANCE_PUSH_VELOCITY_SCALE = 0.1
+DANCE_PUSH_VELOCITY_SCALE = 0.3
 
 
 def _scale_velocity_schedule(base_schedule, scale):
@@ -227,7 +227,7 @@ class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
 class PM01DanceFlatEnvCfg(PM01FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.scene.robot = PM01_DANCE_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.scene.robot = PM01_DANCE_MIMIC_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
         self.episode_length_s = 36.0
         self.rewards.action_rate_l2.weight = -3.0e-2
         self.rewards.undesired_contacts.weight = -5.0e-2
@@ -256,8 +256,24 @@ class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
 class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.scene.robot = PM01_DANCE_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
-        self.events.push_robot.params["velocity_range"] = DANCE_PUSH_VELOCITY_SCHEDULE[0][1]
+        self.scene.robot = PM01_DANCE_MIMIC_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+
+        # Randomize initial joint pose by ±10% of default position.
+        self.events.add_joint_default_pos = None
+        self.events.mul_joint_default_pos.params["pos_distribution_params"] = (0.9, 1.1)
+
+        # Fixed push parameters, no curriculum schedule.
+        self.curriculum = None
+        self.events.push_robot.interval_range_s = (4.0, 6.0)
+        self.events.push_robot.params["velocity_range"] = {
+            "x": (-1.0, 1.0),
+            "y": (-1.0, 1.0),
+            "z": (0.0, 0.0),
+            "roll": (0.0, 0.0),
+            "pitch": (0.0, 0.0),
+            "yaw": (0.0, 0.0),
+        }
+
         self.episode_length_s = 36.0
         self.rewards.action_rate_l2.weight = -3.0e-2
         self.rewards.undesired_contacts.weight = -5.0e-2
@@ -271,6 +287,7 @@ def _apply_deterministic_play_overrides(cfg: TrackingEnvCfg) -> None:
     cfg.observations.policy.enable_corruption = False
     cfg.events.physics_material = None
     cfg.events.add_joint_default_pos = None
+    cfg.events.mul_joint_default_pos = None
     cfg.events.base_com = None
     cfg.events.push_robot = None
     cfg.curriculum = None

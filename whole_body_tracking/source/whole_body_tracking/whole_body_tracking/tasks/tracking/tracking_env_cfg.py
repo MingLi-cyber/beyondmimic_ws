@@ -187,6 +187,16 @@ class EventCfg:
         },
     )
 
+    mul_joint_default_pos = EventTerm(
+        func=mdp.randomize_joint_default_pos,
+        mode="startup",
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=[".*"]),
+            "pos_distribution_params": (0.9, 1.1),
+            "operation": "scale",
+        },
+    )
+
     base_com = EventTerm(
         func=mdp.randomize_rigid_body_com,
         mode="startup",
