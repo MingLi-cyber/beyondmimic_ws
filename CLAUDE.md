@@ -1,0 +1,132 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code when working with code in this repository.
+
+## Project Overview
+
+PM01 BeyondMimic Tracking — 从视频到真机部署的完整人形机器人动作模仿 (motion imitation) 训练链路。
+
+Pipeline: `GVHMR → GMR → CSV → NPZ → Train → Play → Deploy`
+
+## Directory Structure
+
+```
+beyondmimic_ws/
+├── GVHMR/                    # 视频→人体运动恢复
+├── GMR/                      # 人体运动→机器人运动重定向 (IK)
+├── whole_body_tracking/      # Isaac Lab RL 训练环境
+├── deploy/                   # ROS2 真机/仿真部署脚本
+├── engineai_ros2_workspace/  # PM01 ROS2 接口 (协议/仿真器/示例)
+├── assets/
+│   ├── motions/              # 训练用 NPZ 参考动作
+│   ├── policies/fight/       # 搏击策略 (policy.pt / policy.onnx)
+│   ├── robots/pm01/          # PM01 MuJoCo 模型
+│   └── environments/         # 仿真场景
+└── docs/                     # 问题记录与参考文档
+```
+
+## Conda Environments
+
+| 环境 | 用途 |
+|------|------|
+| `gvhmr` | GVHMR demo 推理 |
+| `gmr` | GMR 运动重定向 |
+| `env_isaaclab` | whole_body_tracking 训练/回放 |
+
+## Key Paths
+
+- GVHMR: `/home/dex/beyondmimic_ws/GVHMR`
+- GMR: `/home/dex/beyondmimic_ws/GMR`
+- whole_body_tracking: `/home/dex/beyondmimic_ws/whole_body_tracking`
+- deploy: `/home/dex/beyondmimic_ws/deploy`
+- ROS2 workspace: `/home/dex/beyondmimic_ws/engineai_ros2_workspace`
+- Training assets: `/home/dex/beyondmimic_ws/assets/motions/`
+- Policy output: `/home/dex/beyondmimic_ws/assets/policies/fight/`
+
+## Common Workflows
+
+### 完整训练链路
+
+```bash
+# 1. GVHMR: 视频 → hmr4d_results.pt
+cd GVHMR && conda activate gvhmr
+python tools/demo/demo.py --video <video.mp4> -s
+
+# 2. GMR: pt → pkl
+cd GMR && conda activate gmr
+python scripts/gvhmr_to_robot.py --gvhmr_pred_file <path.pt> --robot engineai_pm01 --motion_fps 30 --save_path <output.pkl>
+
+# 3. GMR: pkl → csv
+python scripts/batch_gmr_pkl_to_csv.py --folder <pkl_dir>
+
+# 4. whole_body_tracking: csv → npz (输出到 assets/motions/)
+cd ../whole_body_tracking && conda activate env_isaaclab
+python scripts/csv_to_npz.py --robot pm01 --input_file <csv> --input_fps 30 --output_name <name> --headless
+
+# 5. Smoke test
+timeout 180s python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-Push-Robust-v0 --motion_file ../assets/motions/<name>.npz --num_envs 1 --max_iterations 5 --headless
+
+# 6. 正式训练
+python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-Push-Robust-v0 --motion_file ../assets/motions/<name>.npz --headless --num_envs 4096 --max_iterations 80000
+
+# 7. 回放 (自动导出 policy.pt 到 assets/policies/)
+python scripts/rsl_rl/play.py --task Tracking-Flat-PM01-Fight-Play-v0 --num_envs 1 --motion_file ../assets/motions/<name>.npz
+
+# 8. 部署 (仿真或真机)
+source ../engineai_ros2_workspace/install/setup.bash
+cd ../deploy && python3 ros2_deploy_fight_mimic.py
+```
+
+### MuJoCo 仿真
+
+```bash
+cd engineai_ros2_workspace
+./scripts/build_nodes.sh sim
+source install/setup.bash
+ros2 launch mujoco_simulator mujoco_simulator.launch.py
+```
+
+### LAFAN1 BVH → PM01 (跳过 GVHMR)
+
+```bash
+cd GMR && conda activate gmr
+python scripts/bvh_to_robot.py --bvh_file assets/lafan1/<file>.bvh --format lafan1 --robot engineai_pm01 --save_path motions/engineai_pm01/<name>.pkl
+```
+
+## Available PM01 Tasks
+
+- `Tracking-Flat-PM01-v0` — 标准版本
+- `Tracking-Flat-PM01-Fight-Push-Robust-v0` — 搏击推挤鲁棒（主要训练任务）
+- `Tracking-Flat-PM01-Low-Freq-v0` — 低控制频率
+- `Tracking-Flat-PM01-Wo-State-Estimation-v0` — 弱观测
+
+## Key Design Decisions
+
+### 参考轨迹嵌入 policy.pt
+
+部署时参考轨迹不从 NPZ 读取，而是通过 `policy.forward(zero_obs, time_step)` 从 policy.pt 内部获取。导出时 (exporter.py) 将完整参考轨迹以 tensor buffer 嵌入模型，一个 policy.pt = 网络权重 + 参考轨迹，消除版本错配风险。NPZ 仅用于获取总帧数。
+
+### Yaw 对齐
+
+部署脚本首次对齐时记录参考和真机的初始 yaw，后续每帧将两者各自的初始 yaw 扣除后计算本体坐标系下的相对朝向，使策略不依赖绝对世界朝向。
+
+### 动作解码
+
+训练时关节顺序 (policy 顺序) ≠ ROS 消息顺序。部署脚本通过 `POLICY_TO_ROS` / `ROS_TO_POLICY` 索引映射做双向转换：
+`target_ros = (default_joint_pos + action_scale × action)[ROS_TO_POLICY]`
+
+## CSV → NPZ 修正参数
+
+`csv_to_npz.py` 支持高度和旋转修正：
+- `--z_offset` : 高度修正 (m)，正值降低机器人
+- `--roll_offset` : Roll 修正 (deg)
+- `--pitch_offset` : Pitch 修正 (deg)
+
+动作与地面高度差较大时优先用 `--z_offset` 回调。
+
+## Git Workflow
+
+- Remote: `bm` → `git@192.168.3.16:liming/beyondmimic_ws.git`
+- 本机改代码 → `git push bm main`，仿真机 `git pull bm main`
+- 不进入仓库: `*.pt/pth/pkl/npz/onnx`, GVHMR checkpoints, wandb/outputs
+- 当前 tag: `pm01-fight-deploy-v1.0`

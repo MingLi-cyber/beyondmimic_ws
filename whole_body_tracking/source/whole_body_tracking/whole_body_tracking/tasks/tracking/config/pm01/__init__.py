@@ -54,6 +54,36 @@ gym.register(
 )
 
 gym.register(
+    id="Tracking-Flat-PM01-Dance-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": flat_env_cfg.PM01DanceFlatEnvCfg,
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01DancePPORunnerCfg",
+    },
+)
+
+gym.register(
+    id="Tracking-Flat-PM01-Dance-Push-Robust-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": flat_env_cfg.PM01DancePushRobustEnvCfg,
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01DancePushRobustPPORunnerCfg",
+    },
+)
+
+gym.register(
+    id="Tracking-Flat-PM01-Dance-Play-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": flat_env_cfg.PM01DancePlayEnvCfg,
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01DancePushRobustPPORunnerCfg",
+    },
+)
+
+gym.register(
     id="Tracking-Flat-PM01-Fight-Push-Robust-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,

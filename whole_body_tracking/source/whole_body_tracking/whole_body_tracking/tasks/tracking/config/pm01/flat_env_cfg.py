@@ -6,6 +6,7 @@ from whole_body_tracking.assets import DEFAULT_MOTION_FILE
 from whole_body_tracking.robots.pm01 import (
     PM01_ACTION_SCALE,
     PM01_ANCHOR_BODY_NAME,
+    PM01_DANCE_CFG,
     PM01_FIGHT_CFG,
     PM01_TRACKED_BODY_NAMES,
     PM01_WANDER_CFG,
@@ -72,6 +73,7 @@ PUSH_VELOCITY_SCHEDULE = [
 ]
 
 FIGHT_PUSH_VELOCITY_SCALE = 0.3
+DANCE_PUSH_VELOCITY_SCALE = 0.1
 
 
 def _scale_velocity_schedule(base_schedule, scale):
@@ -85,6 +87,7 @@ def _scale_velocity_schedule(base_schedule, scale):
 
 
 FIGHT_PUSH_VELOCITY_SCHEDULE = _scale_velocity_schedule(PUSH_VELOCITY_SCHEDULE, FIGHT_PUSH_VELOCITY_SCALE)
+DANCE_PUSH_VELOCITY_SCHEDULE = _scale_velocity_schedule(PUSH_VELOCITY_SCHEDULE, DANCE_PUSH_VELOCITY_SCALE)
 
 PUSH_INTERVAL_SCHEDULE = [
     (0, (6.0, 8.0)),
@@ -221,6 +224,19 @@ class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
 
 
 @configclass
+class PM01DanceFlatEnvCfg(PM01FlatEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.robot = PM01_DANCE_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.episode_length_s = 36.0
+        self.rewards.action_rate_l2.weight = -3.0e-2
+        self.rewards.undesired_contacts.weight = -5.0e-2
+        self.terminations.anchor_pos.params["threshold"] = 0.35
+        self.terminations.anchor_ori.params["threshold"] = 1.0
+        self.terminations.ee_body_pos.params["threshold"] = 0.4
+
+
+@configclass
 class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
     curriculum: PM01FightPushRobustCurriculumCfg = PM01FightPushRobustCurriculumCfg()
 
@@ -230,6 +246,20 @@ class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
         self.events.push_robot.params["velocity_range"] = FIGHT_PUSH_VELOCITY_SCHEDULE[0][1]
         self.episode_length_s = 8.0
         self.rewards.action_rate_l2.weight = -5.0e-2
+        self.rewards.undesired_contacts.weight = -5.0e-2
+        self.terminations.anchor_pos.params["threshold"] = 0.35
+        self.terminations.anchor_ori.params["threshold"] = 1.0
+        self.terminations.ee_body_pos.params["threshold"] = 0.4
+
+
+@configclass
+class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.robot = PM01_DANCE_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.events.push_robot.params["velocity_range"] = DANCE_PUSH_VELOCITY_SCHEDULE[0][1]
+        self.episode_length_s = 36.0
+        self.rewards.action_rate_l2.weight = -3.0e-2
         self.rewards.undesired_contacts.weight = -5.0e-2
         self.terminations.anchor_pos.params["threshold"] = 0.35
         self.terminations.anchor_ori.params["threshold"] = 1.0
@@ -277,6 +307,14 @@ class PM01FightPlayEnvCfg(PM01FightPushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.episode_length_s = 30.0
+        _apply_deterministic_play_overrides(self)
+
+
+@configclass
+class PM01DancePlayEnvCfg(PM01DancePushRobustEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.episode_length_s = 22.0
         _apply_deterministic_play_overrides(self)
 
 

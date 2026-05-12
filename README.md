@@ -154,13 +154,14 @@ source /home/dex/miniconda3/etc/profile.d/conda.sh
 conda activate env_isaaclab
 ```
 
-利用 Motion Editor 编辑动作，生成 CSV 后转换 NPZ。标准命令：
+利用 Motion Editor https://k-h-huang.github.io/Motion_Editor/ 编辑动作，生成 CSV 后转换 NPZ。标准命令：
 
 ```bash
 python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/csv_to_npz.py \
   --robot pm01 \
   --input_file /home/dex/beyondmimic_ws/GMR/motions/engineai_pm01/csv/fight_pm01.csv \
   --input_fps 30 \
+  --output_fps 30 \
   --output_name fight_pm01 \
   --headless
 ```
@@ -181,7 +182,43 @@ python scripts/csv_to_npz.py \
   --headless
 ```
 
-### 6.1 当前脚本行为说明
+### 6.1 `--input_fps` 与动作速度
+
+CSV 文件只存帧数据，不带时间戳。`csv_to_npz.py` 的 `MotionLoader` 通过 `input_fps` 反推每帧的时间点，再做插值均匀采样到 `output_fps`：
+
+```
+duration     = (帧数 - 1) / input_fps        ← "这个动作持续了多久"
+times        = arange(0, duration, 1/output_fps)  ← 在时间轴上均匀布点
+output_frames = len(times)                       ← 每个点从 CSV 中插值取一帧
+```
+
+关键在这里：CSV 里有多少帧数据是固定的，但 **时长** 由 `input_fps` 决定。`input_fps` 报得越高，脚本算出的 `duration` 越短，同样的帧数据被压缩到更短时间里，采样点数变少，动作就加速了——本质是缩放时间轴，不动数据。
+
+**`input_fps` 报高 → 时长算短 → 动作加速。报低 → 时长算长 → 动作减速。**
+`output_fps` 只控制插值平滑度，不影响速度。
+
+以 dance_pm01.csv（30 FPS, 1078 帧）为例：
+
+| 倍速 | `--input_fps` | 时长 | 命名 |
+|------|---------------|------|------|
+| 0.5× | 15 | 71.8s | `dance_pm01_x0.5` |
+| 0.75× | 22.5 | 47.9s | `dance_pm01_x0.75` |
+| **1×** | **30** | **35.9s** | `dance_pm01` |
+| 1.5× | 45 | 23.9s | `dance_pm01_x1.5` |
+| 2× | 60 | 18.0s | `dance_pm01_x2` |
+
+命令示例（1.5× 加速）：
+```bash
+python scripts/csv_to_npz.py \
+  --robot pm01 \
+  --input_file .../csv/dance_pm01.csv \
+  --input_fps 45 \
+  --output_fps 50 \
+  --output_name dance_pm01_x1.5 \
+  --headless
+```
+
+### 6.2 当前脚本行为说明
 
 `csv_to_npz.py` 当前会在成功保存 npz 后继续保持 Isaac Sim 运行，不会自动退出。
 
