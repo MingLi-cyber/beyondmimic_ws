@@ -314,7 +314,7 @@ class PM01FightPlayEnvCfg(PM01FightPushRobustEnvCfg):
 class PM01DancePlayEnvCfg(PM01DancePushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.episode_length_s = 22.0
+        self.episode_length_s = 30.0
         _apply_deterministic_play_overrides(self)
 
 

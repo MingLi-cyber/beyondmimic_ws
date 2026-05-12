@@ -567,6 +567,7 @@ source install/setup.bash
 在本地启动 PM01 MuJoCo 仿真环境：
 
 ```bash
+source /opt/ros/humble/setup.bash
 source /home/dex/beyondmimic_ws/engineai_ros2_workspace/install/setup.bash
 conda activate ros2
 ros2 launch mujoco_simulator mujoco_simulator.launch.py
