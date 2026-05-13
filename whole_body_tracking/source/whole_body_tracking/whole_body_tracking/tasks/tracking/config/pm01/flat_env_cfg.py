@@ -144,10 +144,10 @@ class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
 
         # Fixed push parameters, no curriculum schedule.
         self.curriculum = None
-        self.events.push_robot.interval_range_s = (4.0, 6.0)
+        self.events.push_robot.interval_range_s = (3.0, 4.0)
         self.events.push_robot.params["velocity_range"] = {
-            "x": (-1.0, 1.0),
-            "y": (-1.0, 1.0),
+            "x": (-1.25, 1.25),
+            "y": (-1.25, 1.25),
             "z": (0.0, 0.0),
             "roll": (0.0, 0.0),
             "pitch": (0.0, 0.0),
