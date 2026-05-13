@@ -180,12 +180,12 @@ JOINT_STIFFNESS_POLICY = np.array(
         178.84,  # J09_KNEE_PITCH_R
         26.45,   # J15_SHOULDER_YAW_L
         26.45,   # J20_SHOULDER_YAW_R
-        26.45,   # J04_ANKLE_PITCH_L
-        26.45,   # J10_ANKLE_PITCH_R
+        50.0,    # J04_ANKLE_PITCH_L
+        50.0,    # J10_ANKLE_PITCH_R
         26.45,   # J16_ELBOW_PITCH_L
         26.45,   # J21_ELBOW_PITCH_R
-        26.45,   # J05_ANKLE_ROLL_L
-        26.45,   # J11_ANKLE_ROLL_R
+        50.0,    # J05_ANKLE_ROLL_L
+        50.0,    # J11_ANKLE_ROLL_R
         26.45,   # J17_ELBOW_YAW_L
         26.45,   # J22_ELBOW_YAW_R
     ],

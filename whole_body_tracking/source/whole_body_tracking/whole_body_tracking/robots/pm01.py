@@ -144,11 +144,15 @@ PM01_DANCE_STIFFNESS = {
     "J23_HEAD_YAW": 26.45,
 }
 
-# Dance mimic: hip-yaw stiffness 26.45→60 for better stability.
+# Dance mimic: hip-yaw 60, ankle 50 for stability without oscillation.
 PM01_DANCE_MIMIC_STIFFNESS = {
     **PM01_DANCE_STIFFNESS,
     "J02_HIP_YAW_L": 60.0,
     "J08_HIP_YAW_R": 60.0,
+    "J04_ANKLE_PITCH_L": 50.0,
+    "J05_ANKLE_ROLL_L": 50.0,
+    "J10_ANKLE_PITCH_R": 50.0,
+    "J11_ANKLE_ROLL_R": 50.0,
 }
 
 # fight/default.yaml (joint_stiffness).
