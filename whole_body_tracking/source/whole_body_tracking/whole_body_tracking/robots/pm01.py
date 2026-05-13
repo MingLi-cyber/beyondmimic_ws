@@ -88,9 +88,6 @@ PM01_DANCE_INIT_JOINT_POS = {
 }
 
 # Dance mimic shares the same init pose as dance.
-PM01_DANCE_MIMIC_INIT_JOINT_POS = PM01_DANCE_INIT_JOINT_POS
-
-
 def _workspace_root() -> Path:
     return Path(__file__).resolve().parents[5]
 
@@ -166,29 +163,18 @@ PM01_WANDER_STIFFNESS = PM01_FIGHT_STIFFNESS
 # Per-motion joint damping (ROS order, dict[PM01_JOINT_NAME] = N·m·s/rad).
 # ---------------------------------------------------------------------------
 
-# rl_dance_example/default.yaml (joint_damping).
+# rl_dance_example/default.yaml (joint_damping), knee 7.0 / ankle 1.68 for mimic stability.
 PM01_DANCE_DAMPING = {
     "J00_HIP_PITCH_L": 11.39,  "J01_HIP_ROLL_L": 11.39,  "J02_HIP_YAW_L": 1.68,
-    "J03_KNEE_PITCH_L": 11.39, "J04_ANKLE_PITCH_L": 0.5, "J05_ANKLE_ROLL_L": 0.5,
+    "J03_KNEE_PITCH_L": 7.0,   "J04_ANKLE_PITCH_L": 1.68, "J05_ANKLE_ROLL_L": 1.68,
     "J06_HIP_PITCH_R": 11.39,  "J07_HIP_ROLL_R": 11.39,  "J08_HIP_YAW_R": 1.68,
-    "J09_KNEE_PITCH_R": 11.39, "J10_ANKLE_PITCH_R": 0.5, "J11_ANKLE_ROLL_R": 0.5,
+    "J09_KNEE_PITCH_R": 7.0,   "J10_ANKLE_PITCH_R": 1.68, "J11_ANKLE_ROLL_R": 1.68,
     "J12_WAIST_YAW": 1.68,
     "J13_SHOULDER_PITCH_L": 1.68, "J14_SHOULDER_ROLL_L": 1.68, "J15_SHOULDER_YAW_L": 1.68,
     "J16_ELBOW_PITCH_L": 1.68,  "J17_ELBOW_YAW_L": 1.68,
     "J18_SHOULDER_PITCH_R": 1.68, "J19_SHOULDER_ROLL_R": 1.68, "J20_SHOULDER_YAW_R": 1.68,
     "J21_ELBOW_PITCH_R": 1.68,  "J22_ELBOW_YAW_R": 1.68,
     "J23_HEAD_YAW": 1.68,
-}
-
-# Dance mimic: knee damping 11.39→7.0, ankle 0.5→1.68 for less oscillation.
-PM01_DANCE_MIMIC_DAMPING = {
-    **PM01_DANCE_DAMPING,
-    "J03_KNEE_PITCH_L": 7.0,
-    "J09_KNEE_PITCH_R": 7.0,
-    "J04_ANKLE_PITCH_L": 1.68,
-    "J05_ANKLE_ROLL_L": 1.68,
-    "J10_ANKLE_PITCH_R": 1.68,
-    "J11_ANKLE_ROLL_R": 1.68,
 }
 
 # fight/default.yaml (joint_damping).
@@ -281,9 +267,9 @@ PM01_WANDER_CFG = _build_pm01_cfg(PM01_WANDER_INIT_JOINT_POS, PM01_WANDER_STIFFN
 PM01_FIGHT_CFG = _build_pm01_cfg(PM01_FIGHT_INIT_JOINT_POS, PM01_FIGHT_STIFFNESS, PM01_FIGHT_DAMPING)
 PM01_DANCE_RAW_CFG = _build_pm01_cfg(PM01_DANCE_INIT_JOINT_POS, PM01_DANCE_STIFFNESS, PM01_DANCE_DAMPING)
 PM01_DANCE_MIMIC_CFG = _build_pm01_cfg(
-    PM01_DANCE_MIMIC_INIT_JOINT_POS,
+    PM01_DANCE_INIT_JOINT_POS,
     PM01_DANCE_STIFFNESS,
-    PM01_DANCE_MIMIC_DAMPING,
+    PM01_DANCE_DAMPING,
     actuator_cfg_cls=DelayedPDActuatorCfg,
     actuator_kwargs={"min_delay": 0, "max_delay": 1},
 )
