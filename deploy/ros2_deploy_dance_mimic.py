@@ -34,7 +34,7 @@ except ModuleNotFoundError as err:
 
 ASSETS_DIR = Path("/home/dex/beyondmimic_ws/assets")
 DEFAULT_POLICY_PATH = ASSETS_DIR / "policies" / "dance" / "policy.pt"
-DEFAULT_TRAJECTORY_PATH = ASSETS_DIR / "motions" / "dance_pm01.npz"
+DEFAULT_TRAJECTORY_PATH = ASSETS_DIR / "motions" / "dance_refined_pm01.npz"
 
 NUM_ACTIONS = 24
 OBS_DIM = 129
@@ -150,12 +150,12 @@ ACTION_SCALE_POLICY = np.array(
         0.229,   # J09_KNEE_PITCH_R
         0.491,   # J15_SHOULDER_YAW_L
         0.491,   # J20_SHOULDER_YAW_R
-        0.491,   # J04_ANKLE_PITCH_L
-        0.491,   # J10_ANKLE_PITCH_R
+        0.25,    # J04_ANKLE_PITCH_L
+        0.25,    # J10_ANKLE_PITCH_R
         0.491,   # J16_ELBOW_PITCH_L
         0.491,   # J21_ELBOW_PITCH_R
-        0.491,   # J05_ANKLE_ROLL_L
-        0.491,   # J11_ANKLE_ROLL_R
+        0.25,    # J05_ANKLE_ROLL_L
+        0.25,    # J11_ANKLE_ROLL_R
         0.491,   # J17_ELBOW_YAW_L
         0.491,   # J22_ELBOW_YAW_R
     ],
@@ -180,12 +180,12 @@ JOINT_STIFFNESS_POLICY = np.array(
         178.84,  # J09_KNEE_PITCH_R
         26.45,   # J15_SHOULDER_YAW_L
         26.45,   # J20_SHOULDER_YAW_R
-        80.0,    # J04_ANKLE_PITCH_L
-        80.0,    # J10_ANKLE_PITCH_R
+        26.45,   # J04_ANKLE_PITCH_L
+        26.45,   # J10_ANKLE_PITCH_R
         26.45,   # J16_ELBOW_PITCH_L
         26.45,   # J21_ELBOW_PITCH_R
-        80.0,    # J05_ANKLE_ROLL_L
-        80.0,    # J11_ANKLE_ROLL_R
+        26.45,   # J05_ANKLE_ROLL_L
+        26.45,   # J11_ANKLE_ROLL_R
         26.45,   # J17_ELBOW_YAW_L
         26.45,   # J22_ELBOW_YAW_R
     ],
@@ -210,12 +210,12 @@ JOINT_DAMPING_POLICY = np.array(
         7.0,     # J09_KNEE_PITCH_R
         1.68,    # J15_SHOULDER_YAW_L
         1.68,    # J20_SHOULDER_YAW_R
-        0.5,     # J04_ANKLE_PITCH_L
-        0.5,     # J10_ANKLE_PITCH_R
+        1.68,    # J04_ANKLE_PITCH_L
+        1.68,    # J10_ANKLE_PITCH_R
         1.68,    # J16_ELBOW_PITCH_L
         1.68,    # J21_ELBOW_PITCH_R
-        0.5,     # J05_ANKLE_ROLL_L
-        0.5,     # J11_ANKLE_ROLL_R
+        1.68,    # J05_ANKLE_ROLL_L
+        1.68,    # J11_ANKLE_ROLL_R
         1.68,    # J17_ELBOW_YAW_L
         1.68,    # J22_ELBOW_YAW_R
     ],

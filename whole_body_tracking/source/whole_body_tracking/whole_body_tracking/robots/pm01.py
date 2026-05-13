@@ -144,13 +144,9 @@ PM01_DANCE_STIFFNESS = {
     "J23_HEAD_YAW": 26.45,
 }
 
-# Dance mimic: ankle stiffness 26.45→80, hip-yaw stiffness 26.45→60 for better stability.
+# Dance mimic: hip-yaw stiffness 26.45→60 for better stability.
 PM01_DANCE_MIMIC_STIFFNESS = {
     **PM01_DANCE_STIFFNESS,
-    "J04_ANKLE_PITCH_L": 80.0,
-    "J05_ANKLE_ROLL_L": 80.0,
-    "J10_ANKLE_PITCH_R": 80.0,
-    "J11_ANKLE_ROLL_R": 80.0,
     "J02_HIP_YAW_L": 60.0,
     "J08_HIP_YAW_R": 60.0,
 }
@@ -190,11 +186,15 @@ PM01_DANCE_DAMPING = {
     "J23_HEAD_YAW": 1.68,
 }
 
-# Dance mimic: knee damping 11.39→7.0 for faster knee response.
+# Dance mimic: knee damping 11.39→7.0, ankle 0.5→1.68 for less oscillation.
 PM01_DANCE_MIMIC_DAMPING = {
     **PM01_DANCE_DAMPING,
     "J03_KNEE_PITCH_L": 7.0,
     "J09_KNEE_PITCH_R": 7.0,
+    "J04_ANKLE_PITCH_L": 1.68,
+    "J05_ANKLE_ROLL_L": 1.68,
+    "J10_ANKLE_PITCH_R": 1.68,
+    "J11_ANKLE_ROLL_R": 1.68,
 }
 
 # fight/default.yaml (joint_damping).
@@ -301,9 +301,9 @@ PM01_CFG = PM01_WANDER_CFG
 # Matches pm01_native_sdk/assets/config/pm01_edu/rl_dance_example/default.yaml (action_scale).
 PM01_ACTION_SCALE = {
     "J00_HIP_PITCH_L": 0.229,  "J01_HIP_ROLL_L": 0.229,  "J02_HIP_YAW_L": 0.491,
-    "J03_KNEE_PITCH_L": 0.229, "J04_ANKLE_PITCH_L": 0.491, "J05_ANKLE_ROLL_L": 0.491,
+    "J03_KNEE_PITCH_L": 0.229, "J04_ANKLE_PITCH_L": 0.25, "J05_ANKLE_ROLL_L": 0.25,
     "J06_HIP_PITCH_R": 0.229,  "J07_HIP_ROLL_R": 0.229,  "J08_HIP_YAW_R": 0.491,
-    "J09_KNEE_PITCH_R": 0.229, "J10_ANKLE_PITCH_R": 0.491, "J11_ANKLE_ROLL_R": 0.491,
+    "J09_KNEE_PITCH_R": 0.229, "J10_ANKLE_PITCH_R": 0.25, "J11_ANKLE_ROLL_R": 0.25,
     "J12_WAIST_YAW": 0.491,
     "J13_SHOULDER_PITCH_L": 0.491, "J14_SHOULDER_ROLL_L": 0.491, "J15_SHOULDER_YAW_L": 0.491,
     "J16_ELBOW_PITCH_L": 0.491,  "J17_ELBOW_YAW_L": 0.491,
