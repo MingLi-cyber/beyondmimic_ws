@@ -182,6 +182,13 @@ python scripts/csv_to_npz.py \
   --headless
 ```
 
+已知 `z_offset` 参考值（Isaac Sim 中观察调优）：
+
+| motion | z_offset | 说明 |
+|--------|----------|------|
+| wander_pm01 | 4.5 | |
+| dance_refined_pm01 | -4.12 | dance 姿态接近直立，需大幅上抬机器人 |
+
 ### 6.1 `--input_fps` 与动作速度
 
 CSV 文件只存帧数据，不带时间戳。`csv_to_npz.py` 的 `MotionLoader` 通过 `input_fps` 反推每帧的时间点，再做插值均匀采样到 `output_fps`：
