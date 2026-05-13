@@ -130,12 +130,12 @@ PM01_VELOCITY_LIMITS = {
 # Per-motion joint stiffness (ROS order, dict[PM01_JOINT_NAME] = N·m/rad).
 # ---------------------------------------------------------------------------
 
-# rl_dance_example/default.yaml (joint_stiffness).
+# rl_dance_example/default.yaml (joint_stiffness), ankle 50 / hip_yaw 60 for mimic stability.
 PM01_DANCE_STIFFNESS = {
-    "J00_HIP_PITCH_L": 178.84,  "J01_HIP_ROLL_L": 178.84,  "J02_HIP_YAW_L": 26.45,
-    "J03_KNEE_PITCH_L": 178.84, "J04_ANKLE_PITCH_L": 26.45, "J05_ANKLE_ROLL_L": 26.45,
-    "J06_HIP_PITCH_R": 178.84,  "J07_HIP_ROLL_R": 178.84,  "J08_HIP_YAW_R": 26.45,
-    "J09_KNEE_PITCH_R": 178.84, "J10_ANKLE_PITCH_R": 26.45, "J11_ANKLE_ROLL_R": 26.45,
+    "J00_HIP_PITCH_L": 178.84,  "J01_HIP_ROLL_L": 178.84,  "J02_HIP_YAW_L": 60.0,
+    "J03_KNEE_PITCH_L": 178.84, "J04_ANKLE_PITCH_L": 50.0,  "J05_ANKLE_ROLL_L": 50.0,
+    "J06_HIP_PITCH_R": 178.84,  "J07_HIP_ROLL_R": 178.84,  "J08_HIP_YAW_R": 60.0,
+    "J09_KNEE_PITCH_R": 178.84, "J10_ANKLE_PITCH_R": 50.0,  "J11_ANKLE_ROLL_R": 50.0,
     "J12_WAIST_YAW": 26.45,
     "J13_SHOULDER_PITCH_L": 26.45, "J14_SHOULDER_ROLL_L": 26.45, "J15_SHOULDER_YAW_L": 26.45,
     "J16_ELBOW_PITCH_L": 26.45,  "J17_ELBOW_YAW_L": 26.45,
@@ -144,16 +144,6 @@ PM01_DANCE_STIFFNESS = {
     "J23_HEAD_YAW": 26.45,
 }
 
-# Dance mimic: hip-yaw 60, ankle 50 for stability without oscillation.
-PM01_DANCE_MIMIC_STIFFNESS = {
-    **PM01_DANCE_STIFFNESS,
-    "J02_HIP_YAW_L": 60.0,
-    "J08_HIP_YAW_R": 60.0,
-    "J04_ANKLE_PITCH_L": 50.0,
-    "J05_ANKLE_ROLL_L": 50.0,
-    "J10_ANKLE_PITCH_R": 50.0,
-    "J11_ANKLE_ROLL_R": 50.0,
-}
 
 # fight/default.yaml (joint_stiffness).
 PM01_FIGHT_STIFFNESS = {
@@ -292,7 +282,7 @@ PM01_FIGHT_CFG = _build_pm01_cfg(PM01_FIGHT_INIT_JOINT_POS, PM01_FIGHT_STIFFNESS
 PM01_DANCE_RAW_CFG = _build_pm01_cfg(PM01_DANCE_INIT_JOINT_POS, PM01_DANCE_STIFFNESS, PM01_DANCE_DAMPING)
 PM01_DANCE_MIMIC_CFG = _build_pm01_cfg(
     PM01_DANCE_MIMIC_INIT_JOINT_POS,
-    PM01_DANCE_MIMIC_STIFFNESS,
+    PM01_DANCE_STIFFNESS,
     PM01_DANCE_MIMIC_DAMPING,
     actuator_cfg_cls=DelayedPDActuatorCfg,
     actuator_kwargs={"min_delay": 0, "max_delay": 1},
