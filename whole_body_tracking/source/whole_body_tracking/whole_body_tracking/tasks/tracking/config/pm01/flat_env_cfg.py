@@ -258,6 +258,10 @@ class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
         super().__post_init__()
         self.scene.robot = PM01_DANCE_MIMIC_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
+        # Keep self-collisions enabled so the policy learns to avoid foot-scuff / leg-crossing.
+        if self.scene.robot.spawn.articulation_props is not None:
+            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
+
         # Randomize initial joint pose by ±10% of default position.
         self.events.add_joint_default_pos = None
         self.events.mul_joint_default_pos.params["pos_distribution_params"] = (0.9, 1.1)
@@ -276,7 +280,9 @@ class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
 
         self.episode_length_s = 36.0
         self.rewards.action_rate_l2.weight = -3.0e-2
-        self.rewards.undesired_contacts.weight = -5.0e-2
+        self.rewards.undesired_contacts.weight = -0.15
+        self.rewards.motion_body_pos.weight = 1.5
+        self.rewards.motion_body_ori.weight = 1.5
         self.terminations.anchor_pos.params["threshold"] = 0.35
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4

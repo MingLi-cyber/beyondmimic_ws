@@ -16,7 +16,7 @@ import torch
 from isaaclab.app import AppLauncher
 
 # add argparse arguments
-parser = argparse.ArgumentParser(description="Replay converted motions.")
+parser = argparse.ArgumentParser(description="Replay converted motions.") 
 parser.add_argument("--robot", type=str, default="g1", choices=("g1", "l1", "pm01"), help="Robot model to use for replay.")
 parser.add_argument("--registry_name", type=str, default=None, help="The WandB registry artifact to replay.")
 parser.add_argument("--motion_file", type=str, default=None, help="Local npz motion file to replay.")

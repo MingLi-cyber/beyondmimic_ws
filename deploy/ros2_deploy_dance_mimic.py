@@ -214,8 +214,8 @@ JOINT_DAMPING_POLICY = np.array(
         0.5,     # J10_ANKLE_PITCH_R
         1.68,    # J16_ELBOW_PITCH_L
         1.68,    # J21_ELBOW_PITCH_R
-        5.0,     # J05_ANKLE_ROLL_L
-        5.0,     # J11_ANKLE_ROLL_R
+        0.5,     # J05_ANKLE_ROLL_L
+        0.5,     # J11_ANKLE_ROLL_R
         1.68,    # J17_ELBOW_YAW_L
         1.68,    # J22_ELBOW_YAW_R
     ],
