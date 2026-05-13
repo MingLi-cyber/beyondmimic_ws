@@ -476,7 +476,7 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --run_name pm01_mimic_fight \
   --device cuda:0 \
   --num_envs 8192 \
-  --max_iterations 80000
+  --max_iterations 20000
 ```
 
 ### 11.3 用 registry 替代本地 motion_file
