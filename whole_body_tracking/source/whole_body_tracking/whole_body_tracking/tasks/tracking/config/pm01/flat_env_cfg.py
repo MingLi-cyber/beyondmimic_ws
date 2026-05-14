@@ -163,12 +163,12 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         }
 
         self.episode_length_s = 36.0
-        self.rewards.action_rate_l2.weight = -8.0e-2
+        self.rewards.action_rate_l2.weight = -5.0e-2
         self.rewards.undesired_contacts.weight = -0.15
         self.rewards.motion_global_anchor_pos.weight = 1.0
         self.rewards.motion_global_anchor_ori.weight = 1.0
-        self.rewards.motion_body_pos.weight = 0.5
-        self.rewards.motion_body_ori.weight = 0.5
+        self.rewards.motion_body_pos.weight = 0.8
+        self.rewards.motion_body_ori.weight = 0.8
         self.rewards.motion_body_lin_vel.weight = 0.5
         self.rewards.motion_body_ang_vel.weight = 0.5
         self.rewards.motion_body_pos.params["std"] = 0.6
