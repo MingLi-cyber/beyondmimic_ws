@@ -42,6 +42,7 @@ import gymnasium as gym
 import os
 import pathlib
 import shutil
+import numpy as np
 import torch
 from types import SimpleNamespace
 
@@ -257,6 +258,15 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
             f"Motion file not found: {env_cfg.commands.motion.motion_file}. "
             "Pass --motion_file explicitly or provide a WandB run with a motions artifact."
         )
+
+    # auto-set episode_length_s from motion NPZ for Play tasks
+    if "-Play" in args_cli.task:
+        with np.load(env_cfg.commands.motion.motion_file) as data:
+            num_frames = int(data["joint_pos"].shape[0])
+        step_dt = env_cfg.sim.dt * env_cfg.decimation
+        env_cfg.episode_length_s = num_frames * step_dt
+        print(f"[INFO]: Play mode — episode_length_s = {num_frames} frames × {step_dt:.3f}s = {env_cfg.episode_length_s:.1f}s")
+
     # create isaac environment
     env = gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array" if args_cli.video else None)
 

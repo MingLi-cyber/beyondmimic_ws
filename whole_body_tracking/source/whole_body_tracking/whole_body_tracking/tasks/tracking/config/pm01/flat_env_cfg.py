@@ -171,3 +171,29 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4
 
+
+@configclass
+class PM01FightLMPlayEnvCfg(PM01FightLMEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.mul_joint_default_pos = None
+        self.events.base_com = None
+        self.events.push_robot = None
+        self.curriculum = None
+        self.commands.motion.pose_range = {
+            "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+            "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+        }
+        self.commands.motion.velocity_range = {
+            "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+            "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+        }
+        self.commands.motion.joint_position_range = (0.0, 0.0)
+        self.commands.motion.start_from_first_frame = True
+        self.commands.motion.align_anchor_height_to_robot = True
+        self.commands.motion.hold_first_frame_after_resample = True
+        self.episode_length_s = 1000.0  # overridden from motion NPZ in play.py
+
