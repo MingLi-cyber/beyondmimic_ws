@@ -411,7 +411,6 @@ PM01FightLMEnvCfg 额外改动（弱参考跟踪策略）：
 | motion_body_pos.std | 0.3→0.6 | 位置误差容忍度翻倍 |
 | motion_body_ori.std | 0.4→0.8 | 朝向误差容忍度翻倍 |
 | action_rate_l2 | -0.03→-0.08 | 鼓励平滑自主运动 |
-| command noise | 无→U(±0.05rad) | 观测模糊化，不精确死追参考关节 |
 | anchor_pos threshold | 0.15→0.20 | 终止放宽，更多探索空间 |
 
 核心思想：参考轨迹提供"往哪走"的意图 (anchor)，但"怎么走" (关节协调) 由策略通过 stability 反馈自己学。
