@@ -154,8 +154,8 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.curriculum = None
         self.events.push_robot.interval_range_s = (1.0, 3.0)
         self.events.push_robot.params["velocity_range"] = {
-            "x": (-1.25, 1.25),
-            "y": (-1.25, 1.25),
+            "x": (-1.15, 1.15),
+            "y": (-1.15, 1.15),
             "z": (-0.2, 0.2),
             "roll": (-0.52, 0.52),
             "pitch": (-0.52, 0.52),
@@ -167,7 +167,7 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.rewards.undesired_contacts.weight = -0.15
         self.rewards.motion_body_pos.weight = 1.5
         self.rewards.motion_body_ori.weight = 1.5
-        self.terminations.anchor_pos.params["threshold"] = 0.35
+        self.terminations.anchor_pos.params["threshold"] = 0.55
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4
 
