@@ -322,10 +322,10 @@ python scripts/rsl_rl/train.py \
   --motion_file assets/motions/fight_lm_pm01.npz \
   --headless \
   --logger wandb \
-  --log_project_name pm01_fighting \
+  --log_project_name pm01_mimic \
   --run_name fight_lm_pm01 \
   --device cuda:1 \
-  --num_envs 4096 \
+  --num_envs 8192 \
   --max_iterations 80000
 ```
 
