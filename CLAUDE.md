@@ -121,6 +121,17 @@ python scripts/bvh_to_robot.py --bvh_file assets/lafan1/<file>.bvh --format lafa
 训练时关节顺序 (policy 顺序) ≠ ROS 消息顺序。部署脚本通过 `POLICY_TO_ROS` / `ROS_TO_POLICY` 索引映射做双向转换：
 `target_ros = (default_joint_pos + action_scale × action)[ROS_TO_POLICY]`
 
+### Fight_LM 弱参考跟踪策略
+
+当参考动作 (pkl) 质量不佳时，强行跟踪每个关节位置会导致不稳定姿态。Fight_LM 改为"锚点跟随 + 四肢自主"策略：
+
+- **奖励层面**: body 跟踪权重减半 (1.5→0.5)，anchor 权重提升 (0.7→1.0)，body 奖励的 Gaussian std 翻倍增大容忍度
+- **观测层面**: command (目标关节位置/速度) 加 ±0.05rad 均匀噪声，策略看到的是模糊化的参考目标，降低对精确关节角度的依赖
+- **正则化**: action_rate_l2 惩罚加大 (-0.03→-0.08)，鼓励平滑自主运动
+- **终止**: anchor_pos 阈值放宽 (0.15→0.20)，给策略更多探索空间
+
+核心思想：参考轨迹提供"往哪走"的意图 (anchor)，但"怎么走" (关节协调) 由策略通过 stability 反馈自己学。
+
 ## CSV → NPZ 修正参数
 
 `csv_to_npz.py` 支持高度和旋转修正：
