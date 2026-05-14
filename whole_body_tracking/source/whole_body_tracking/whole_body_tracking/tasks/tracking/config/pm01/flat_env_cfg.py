@@ -167,7 +167,7 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.rewards.undesired_contacts.weight = -0.15
         self.rewards.motion_body_pos.weight = 1.5
         self.rewards.motion_body_ori.weight = 1.5
-        self.terminations.anchor_pos.params["threshold"] = 0.55
+        self.terminations.anchor_pos.params["threshold"] = 0.15
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4
 

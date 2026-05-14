@@ -7,6 +7,7 @@ import pickle
 import numpy as np
 import mujoco as mj
 from scipy.spatial.transform import Rotation as R
+from scipy.ndimage import median_filter
 from smplx.joint_names import JOINT_NAMES
 
 from general_motion_retargeting import GeneralMotionRetargeting as GMR
@@ -237,6 +238,25 @@ if __name__ == "__main__":
         help="Comma-separated human_body:robot_body pairs to print numerically on the first frame, e.g. pelvis:torso_base_link,right_foot:ankle_roll_r_j6_link.",
     )
 
+    parser.add_argument(
+        "--ground",
+        default=False,
+        action="store_true",
+        help="Remove slow root Z drift via median filter while preserving jumps. Fixes monocular GVHMR depth ambiguity.",
+    )
+    parser.add_argument(
+        "--ground_window",
+        type=float,
+        default=3.0,
+        help="Median filter window in seconds for drift extraction (default: 3.0).",
+    )
+    parser.add_argument(
+        "--ground_clearance",
+        type=float,
+        default=0.0,
+        help="Extra ground clearance in meters added after grounding (default: 0.0).",
+    )
+
     args = parser.parse_args()
     gvhmr_pred_file = pathlib.Path(args.gvhmr_pred_file).expanduser().resolve()
     if not gvhmr_pred_file.exists():
@@ -284,6 +304,27 @@ if __name__ == "__main__":
         tgt_robot=args.robot,
     )
     
+    # Pre-compute filtered ground offsets (median filter on per-frame min foot Z).
+    _ground_offsets = None
+    if args.ground:
+        n_frames = len(smplx_data_frames)
+        min_foot_z = np.full(n_frames, np.inf)
+        foot_names = ["left_foot", "right_foot"]
+        for i, frame in enumerate(smplx_data_frames):
+            for name in foot_names:
+                if name in frame:
+                    min_foot_z[i] = min(min_foot_z[i], frame[name][0][2])
+        # Scale to match what GMR does internally (scale_human_data).
+        foot_scale = retarget.human_scale_table.get("left_foot", 0.85)
+        min_foot_z *= foot_scale
+        # Median filter to extract low-frequency drift.
+        window = max(3, int(args.ground_window * aligned_fps) // 2 * 2 + 1)
+        filtered = median_filter(min_foot_z, size=int(window), mode="nearest")
+        _ground_offsets = filtered - args.ground_clearance
+        print(f"[Ground] window={window}frames({args.ground_window}s) "
+              f"drift_range=[{filtered.min():.3f}, {filtered.max():.3f}] "
+              f"correction_range=[{_ground_offsets.min():.3f}, {_ground_offsets.max():.3f}]")
+
     robot_motion_viewer = None
     if not args.no_viewer:
         robot_motion_viewer = RobotMotionViewer(robot_type=args.robot,
@@ -294,19 +335,19 @@ if __name__ == "__main__":
                                                 robot_frame_scale=args.robot_frame_scale,
                                                 record_video=args.record_video,
                                                 video_path=str(video_path),)
-    
+
 
     # FPS measurement variables
     fps_counter = 0
     fps_start_time = time.time()
     fps_display_interval = 2.0  # Display FPS every 2 seconds
-    
+
     if args.save_path is not None:
         save_dir = os.path.dirname(args.save_path)
         if save_dir:  # Only create directory if it's not empty
             os.makedirs(save_dir, exist_ok=True)
         qpos_list = []
-    
+
     # Start the viewer from the first frame.
     i = -1
 
@@ -317,7 +358,7 @@ if __name__ == "__main__":
             i += 1
             if i >= len(smplx_data_frames):
                 break
-        
+
         # FPS measurement
         fps_counter += 1
         current_time = time.time()
@@ -326,9 +367,12 @@ if __name__ == "__main__":
             print(f"Actual rendering FPS: {actual_fps:.2f}")
             fps_counter = 0
             fps_start_time = current_time
-        
+
         # Update task targets.
         smplx_data = smplx_data_frames[i]
+
+        if _ground_offsets is not None:
+            retarget.set_ground_offset(_ground_offsets[i])
 
         # retarget
         qpos = retarget.retarget(smplx_data)

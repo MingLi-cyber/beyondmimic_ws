@@ -122,10 +122,19 @@ python /home/dex/beyondmimic_ws/GMR/scripts/gvhmr_to_robot.py \
   --gvhmr_pred_file /home/dex/beyondmimic_ws/GVHMR/outputs/demo/fight/hmr4d_results.pt \
   --robot engineai_pm01 \
   --motion_fps 30 \
+  --ground \
   --save_path /home/dex/beyondmimic_ws/GMR/motions/engineai_pm01/fight_pm01.pkl
 ```
 
 如果你希望同时录制 MuJoCo 预览视频，可以加 `--record_video`。
+
+**重要**: 建议始终加 `--ground`，它用中值滤波提取盆骨 Z 的缓慢漂移并移除，同时保留快速的跳跃等动态。
+
+如果已有 CSV 需要修正，无需重跑 GMR：
+```bash
+cd /home/dex/beyondmimic_ws/GMR && conda run -n gmr python scripts/ground_csv.py \
+  --input_file motions/engineai_pm01/csv/fight_lm.csv
+```
 
 这一步的核心产物通常是：
 
