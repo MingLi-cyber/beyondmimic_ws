@@ -19,7 +19,9 @@
 - `Tracking-Flat-PM01-v0`（标准版本，推荐第一版基线）
 - `Tracking-Flat-PM01-Wo-State-Estimation-v0`（弱观测版本）
 - `Tracking-Flat-PM01-Low-Freq-v0`（低控制频率版本）
-- `Tracking-Flat-PM01-Fight-Push-Robust-v0`（搏击推挤鲁棒版本）
+- `Tracking-Flat-PM01-Fight-v0`（搏击版本）
+- `Tracking-Flat-PM01-Dance-v0`（舞蹈版本）
+- `Tracking-Flat-PM01-Fight_LM-v0`（Fight_LM 版本）
 
 ## 2. 环境前提
 
@@ -259,10 +261,21 @@ ls -lh /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz
 
 推荐命令：
 
+Fight：
 ```bash
 timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Fight-Push-Robust-v0 \
+  --task Tracking-Flat-PM01-Fight-v0 \
   --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz \
+  --num_envs 1 \
+  --max_iterations 5 \
+  --headless
+```
+
+Fight_LM：
+```bash
+timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
+  --task Tracking-Flat-PM01-Fight_LM-v0 \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_lm_pm01.npz \
   --num_envs 1 \
   --max_iterations 5 \
   --headless
@@ -281,6 +294,8 @@ timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/
 
 带日志记录：
 
+### Fight 训练
+
 ```bash
 ./start_isaac.sh lm_ws 6779
 cd workspace
@@ -288,7 +303,7 @@ conda activate isaaclab-300b
 cd beyondmimic_ws/whole_body_tracking
 
 python scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Fight-Push-Robust-v0 \
+  --task Tracking-Flat-PM01-Fight-v0 \
   --motion_file assets/motions/fight_pm01.npz \
   --headless \
   --logger wandb \
@@ -299,9 +314,24 @@ python scripts/rsl_rl/train.py \
   --max_iterations 80000
 ```
 
+### Fight_LM 训练
+
+```bash
+python scripts/rsl_rl/train.py \
+  --task Tracking-Flat-PM01-Fight_LM-v0 \
+  --motion_file assets/motions/fight_lm_pm01.npz \
+  --headless \
+  --logger wandb \
+  --log_project_name pm01_fighting \
+  --run_name fight_lm_pm01 \
+  --device cuda:1 \
+  --num_envs 4096 \
+  --max_iterations 80000
+```
+
 参数说明：
 
-- `--task Tracking-Flat-PM01-Fight-Push-Robust-v0`：PM01 搏击专用平地配置
+- `--task Tracking-Flat-PM01-Fight-v0`：PM01 搏击专用平地配置
 - `--motion_file assets/motions/fight_pm01.npz`：本地参考动作文件，不会去 WandB 拉动作
 - `--headless`：无窗口运行 Isaac Sim
 - `--logger wandb`：训练日志写到 Weights & Biases
@@ -313,7 +343,7 @@ python scripts/rsl_rl/train.py \
 
 ### 9.0 参数配置
 
-以当前 `PM01FightFlatEnvCfg` 为准，配置里实际分三块。
+以当前 `PM01FightEnvCfg` 为准，配置里实际分三块。
 
 #### 观测
 
@@ -350,7 +380,7 @@ TrackingEnvCfg 基础奖励权重：
 | joint_limit | -10.0 |
 | undesired_contacts | -0.1 |
 
-PM01FightFlatEnvCfg 额外改动：
+PM01FightEnvCfg 额外改动：
 
 | 修改项 | 新值 | 理由 |
 |---|---|---|
@@ -359,7 +389,7 @@ PM01FightFlatEnvCfg 额外改动：
 
 #### 域随机化
 
-继承自 TrackingEnvCfg，PM01FightFlatEnvCfg 未修改：
+继承自 TrackingEnvCfg，PM01FightEnvCfg 未修改：
 
 - `physics_material`：static_friction (0.3, 1.6), dynamic_friction (0.3, 1.2), restitution (0.0, 0.5)
 - `add_joint_default_pos`：(-0.01, 0.01)
@@ -442,15 +472,24 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
 
 正式训练产生 checkpoint 后，用本地 checkpoint 做回放：
 
+Fight：
 ```bash
 cd /home/dex/beyondmimic_ws/whole_body_tracking
 source /home/dex/miniconda3/etc/profile.d/conda.sh
 conda activate env_isaaclab
 
 python scripts/rsl_rl/play.py \
-  --task Tracking-Flat-PM01-Fight-Play-v0 \
+  --task Tracking-Flat-PM01-Fight-v0 \
   --num_envs 1 \
   --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz
+```
+
+Fight_LM：
+```bash
+python scripts/rsl_rl/play.py \
+  --task Tracking-Flat-PM01-Fight_LM-v0 \
+  --num_envs 1 \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_lm_pm01.npz
 ```
 
 如果你要录视频，可以额外加 `--video --video_length 300`。
@@ -476,7 +515,7 @@ conda activate isaaclab-300b
 cd beyondmimic_ws/whole_body_tracking
 
 python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Fight-Push-Robust-v0 \
+  --task Tracking-Flat-PM01-Fight-v0 \
   --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz \
   --logger wandb \
   --log_project_name pm01_mimic \
@@ -609,7 +648,7 @@ ros2 launch mujoco_simulator mujoco_simulator.launch.py
    source /home/dex/beyondmimic_ws/engineai_ros2_workspace/install/setup.bash
    conda activate ros2
    cd /home/dex/beyondmimic_ws/deploy
-   python3 ros2_deploy_fight_mimic.py
+   python3 fight.py
    ```
 
 部署脚本会：

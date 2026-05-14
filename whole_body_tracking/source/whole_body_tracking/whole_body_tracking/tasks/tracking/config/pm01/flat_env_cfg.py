@@ -9,6 +9,7 @@ from whole_body_tracking.robots.pm01 import (
     PM01_FIGHT_CFG,
     PM01_TRACKED_BODY_NAMES,
     PM01_WANDER_CFG,
+    PM01_FIGHT_LM_CFG,
 )
 from whole_body_tracking.tasks.tracking.config.pm01.agents.rsl_rl_ppo_cfg import LOW_FREQ_SCALE
 from whole_body_tracking.tasks.tracking.tracking_env_cfg import TrackingEnvCfg
@@ -82,33 +83,7 @@ class PM01FlatLowFreqEnvCfg(PM01FlatEnvCfg):
 
 
 @configclass
-class PM01FightFlatEnvCfg(PM01FlatEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.scene.robot = PM01_FIGHT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
-        self.episode_length_s = 8.0
-        self.rewards.action_rate_l2.weight = -5.0e-2
-        self.rewards.undesired_contacts.weight = -5.0e-2
-        self.terminations.anchor_pos.params["threshold"] = 0.35
-        self.terminations.anchor_ori.params["threshold"] = 1.0
-        self.terminations.ee_body_pos.params["threshold"] = 0.4
-
-
-@configclass
-class PM01DanceFlatEnvCfg(PM01FlatEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.scene.robot = PM01_DANCE_MIMIC_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
-        self.episode_length_s = 36.0
-        self.rewards.action_rate_l2.weight = -3.0e-2
-        self.rewards.undesired_contacts.weight = -5.0e-2
-        self.terminations.anchor_pos.params["threshold"] = 0.35
-        self.terminations.anchor_ori.params["threshold"] = 1.0
-        self.terminations.ee_body_pos.params["threshold"] = 0.4
-
-
-@configclass
-class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
+class PM01FightEnvCfg(PM01PushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.scene.robot = PM01_FIGHT_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
@@ -129,7 +104,7 @@ class PM01FightPushRobustEnvCfg(PM01PushRobustEnvCfg):
 
 
 @configclass
-class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
+class PM01DanceEnvCfg(PM01PushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.scene.robot = PM01_DANCE_MIMIC_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
@@ -164,62 +139,35 @@ class PM01DancePushRobustEnvCfg(PM01PushRobustEnvCfg):
         self.terminations.ee_body_pos.params["threshold"] = 0.4
 
 
-def _apply_deterministic_play_overrides(cfg: TrackingEnvCfg) -> None:
-    # Play mode should reflect the trained policy behavior only.
-    cfg.observations.policy.enable_corruption = False
-    cfg.events.physics_material = None
-    cfg.events.add_joint_default_pos = None
-    cfg.events.mul_joint_default_pos = None
-    cfg.events.base_com = None
-    cfg.events.push_robot = None
-    cfg.curriculum = None
-
-    # Disable reset-time random offsets and always restart from first motion frame.
-    cfg.commands.motion.pose_range = {
-        "x": (0.0, 0.0),
-        "y": (0.0, 0.0),
-        "z": (0.0, 0.0),
-        "roll": (0.0, 0.0),
-        "pitch": (0.0, 0.0),
-        "yaw": (0.0, 0.0),
-    }
-    cfg.commands.motion.velocity_range = {
-        "x": (0.0, 0.0),
-        "y": (0.0, 0.0),
-        "z": (0.0, 0.0),
-        "roll": (0.0, 0.0),
-        "pitch": (0.0, 0.0),
-        "yaw": (0.0, 0.0),
-    }
-    cfg.commands.motion.joint_position_range = (0.0, 0.0)
-    cfg.commands.motion.start_from_first_frame = True
-    cfg.commands.motion.align_anchor_height_to_robot = True
-    cfg.commands.motion.hold_first_frame_after_resample = True
-
-    cfg.terminations.anchor_pos = None
-    cfg.terminations.anchor_ori = None
-    cfg.terminations.ee_body_pos = None
-
-
 @configclass
-class PM01FightPlayEnvCfg(PM01FightPushRobustEnvCfg):
+class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.episode_length_s = 30.0
-        _apply_deterministic_play_overrides(self)
+        self.scene.robot = PM01_FIGHT_LM_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
+        if self.scene.robot.spawn.articulation_props is not None:
+            self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
 
-@configclass
-class PM01DancePlayEnvCfg(PM01DancePushRobustEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.episode_length_s = 30.0
-        _apply_deterministic_play_overrides(self)
+        self.events.add_joint_default_pos = None
+        self.events.mul_joint_default_pos.params["pos_distribution_params"] = (0.9, 1.1)
 
+        self.curriculum = None
+        self.events.push_robot.interval_range_s = (1.0, 3.0)
+        self.events.push_robot.params["velocity_range"] = {
+            "x": (-1.25, 1.25),
+            "y": (-1.25, 1.25),
+            "z": (-0.2, 0.2),
+            "roll": (-0.52, 0.52),
+            "pitch": (-0.52, 0.52),
+            "yaw": (-0.78, 0.78),
+        }
 
-@configclass
-class PM01WanderPlayEnvCfg(PM01PushRobustEnvCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.episode_length_s = 22.0
-        _apply_deterministic_play_overrides(self)
+        self.episode_length_s = 36.0
+        self.rewards.action_rate_l2.weight = -3.0e-2
+        self.rewards.undesired_contacts.weight = -0.15
+        self.rewards.motion_body_pos.weight = 1.5
+        self.rewards.motion_body_ori.weight = 1.5
+        self.terminations.anchor_pos.params["threshold"] = 0.35
+        self.terminations.anchor_ori.params["threshold"] = 1.0
+        self.terminations.ee_body_pos.params["threshold"] = 0.4
+

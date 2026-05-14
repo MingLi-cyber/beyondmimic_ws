@@ -35,20 +35,21 @@ class PM01FlatPPORunnerCfg(RslRlOnPolicyRunnerCfg):
 class PM01FightPPORunnerCfg(PM01FlatPPORunnerCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.experiment_name = "pm01_fight"
+        self.experiment_name = "pm01_fight_push_robust"
 
 
 @configclass
 class PM01DancePPORunnerCfg(PM01FlatPPORunnerCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.experiment_name = "pm01_dance"
+        self.experiment_name = "pm01_dance_push_robust"
 
 
-class PM01DancePushRobustPPORunnerCfg(PM01DancePPORunnerCfg):
+@configclass
+class PM01FightLMPPORunnerCfg(PM01FlatPPORunnerCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.experiment_name = "pm01_dance_push_robust"
+        self.experiment_name = "pm01_fight_lm_push_robust"
 
 
 @configclass
@@ -56,13 +57,6 @@ class PM01PushRobustPPORunnerCfg(PM01FlatPPORunnerCfg):
     def __post_init__(self):
         super().__post_init__()
         self.experiment_name = "pm01_push_robust"
-
-
-@configclass
-class PM01FightPushRobustPPORunnerCfg(PM01FightPPORunnerCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.experiment_name = "pm01_fight_push_robust"
 
 
 LOW_FREQ_SCALE = 0.5

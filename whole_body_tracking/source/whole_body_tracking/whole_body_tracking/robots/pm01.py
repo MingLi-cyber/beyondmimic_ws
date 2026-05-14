@@ -210,7 +210,6 @@ PM01_ARMATURE = {
     "J23_HEAD_YAW": 0.039175,
 }
 
-
 def _build_pm01_cfg(
     init_joint_pos: dict[str, float],
     stiffness: dict[str, float],
@@ -270,6 +269,18 @@ PM01_DANCE_MIMIC_CFG = _build_pm01_cfg(
     PM01_DANCE_INIT_JOINT_POS,
     PM01_DANCE_STIFFNESS,
     PM01_DANCE_DAMPING,
+    actuator_cfg_cls=DelayedPDActuatorCfg,
+    actuator_kwargs={"min_delay": 0, "max_delay": 1},
+)
+
+# Fight_LM: same as Dance.
+PM01_FIGHT_LM_INIT_JOINT_POS = PM01_DANCE_INIT_JOINT_POS
+PM01_FIGHT_LM_STIFFNESS = PM01_DANCE_STIFFNESS
+PM01_FIGHT_LM_DAMPING = PM01_DANCE_DAMPING
+PM01_FIGHT_LM_CFG = _build_pm01_cfg(
+    PM01_FIGHT_LM_INIT_JOINT_POS,
+    PM01_FIGHT_LM_STIFFNESS,
+    PM01_FIGHT_LM_DAMPING,
     actuator_cfg_cls=DelayedPDActuatorCfg,
     actuator_kwargs={"min_delay": 0, "max_delay": 1},
 )

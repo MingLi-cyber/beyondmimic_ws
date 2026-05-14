@@ -20,6 +20,7 @@ beyondmimic_ws/
 ├── assets/
 │   ├── motions/              # 训练用 NPZ 参考动作
 │   ├── policies/fight/       # 搏击策略 (policy.pt / policy.onnx)
+│   ├── policies/fight_lm/    # Fight_LM 策略
 │   ├── robots/pm01/          # PM01 MuJoCo 模型
 │   └── environments/         # 仿真场景
 └── docs/                     # 问题记录与参考文档
@@ -41,7 +42,7 @@ beyondmimic_ws/
 - deploy: `/home/dex/beyondmimic_ws/deploy`
 - ROS2 workspace: `/home/dex/beyondmimic_ws/engineai_ros2_workspace`
 - Training assets: `/home/dex/beyondmimic_ws/assets/motions/`
-- Policy output: `/home/dex/beyondmimic_ws/assets/policies/fight/`
+- Policy output: `/home/dex/beyondmimic_ws/assets/policies/fight/` (fight_lm: `assets/policies/fight_lm/`)
 
 ## Common Workflows
 
@@ -64,13 +65,13 @@ cd ../whole_body_tracking && conda activate env_isaaclab
 python scripts/csv_to_npz.py --robot pm01 --input_file <csv> --input_fps 30 --output_name <name> --headless
 
 # 5. Smoke test
-timeout 180s python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-Push-Robust-v0 --motion_file ../assets/motions/<name>.npz --num_envs 1 --max_iterations 5 --headless
+timeout 180s python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-v0 --motion_file ../assets/motions/<name>.npz --num_envs 1 --max_iterations 5 --headless
 
 # 6. 正式训练
-python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-Push-Robust-v0 --motion_file ../assets/motions/<name>.npz --headless --num_envs 4096 --max_iterations 80000
+python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-v0 --motion_file ../assets/motions/<name>.npz --headless --num_envs 4096 --max_iterations 80000
 
 # 7. 回放 (自动导出 policy.pt 到 assets/policies/)
-python scripts/rsl_rl/play.py --task Tracking-Flat-PM01-Fight-Play-v0 --num_envs 1 --motion_file ../assets/motions/<name>.npz
+python scripts/rsl_rl/play.py --task Tracking-Flat-PM01-Fight-v0 --num_envs 1 --motion_file ../assets/motions/<name>.npz
 
 # 8. 部署 (仿真或真机)
 source ../engineai_ros2_workspace/install/setup.bash
@@ -95,8 +96,11 @@ python scripts/bvh_to_robot.py --bvh_file assets/lafan1/<file>.bvh --format lafa
 
 ## Available PM01 Tasks
 
-- `Tracking-Flat-PM01-v0` — 标准版本
-- `Tracking-Flat-PM01-Fight-Push-Robust-v0` — 搏击推挤鲁棒（主要训练任务）
+- `Tracking-Flat-PM01-v0` — Wander 标准版本
+- `Tracking-Flat-PM01-Wander-Push-Robust-v0` — Wander 推挤鲁棒
+- `Tracking-Flat-PM01-Fight-v0` — 搏击推挤鲁棒（主要训练任务）
+- `Tracking-Flat-PM01-Dance-v0` — Dance 推挤鲁棒
+- `Tracking-Flat-PM01-Fight_LM-v0` — Fight_LM 推挤鲁棒
 - `Tracking-Flat-PM01-Low-Freq-v0` — 低控制频率
 - `Tracking-Flat-PM01-Wo-State-Estimation-v0` — 弱观测
 
