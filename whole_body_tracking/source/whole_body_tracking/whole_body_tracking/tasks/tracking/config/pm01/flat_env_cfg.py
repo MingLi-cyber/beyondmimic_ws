@@ -174,7 +174,7 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.rewards.motion_body_ang_vel.weight = 0.5
         self.rewards.motion_body_pos.params["std"] = 0.6
         self.rewards.motion_body_ori.params["std"] = 0.8
-        self.observations.policy.command.noise = Unoise(n_min=-0.05, n_max=0.05)
+        self.observations.policy.command.noise = Unoise(n_min=-0.02, n_max=0.02)
         self.terminations.anchor_pos.params["threshold"] = 0.20
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4
