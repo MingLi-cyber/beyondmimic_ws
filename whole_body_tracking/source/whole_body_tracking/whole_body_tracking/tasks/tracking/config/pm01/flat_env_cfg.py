@@ -1,5 +1,6 @@
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass
+from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 
 from whole_body_tracking.assets import DEFAULT_MOTION_FILE
 from whole_body_tracking.robots.pm01 import (
@@ -163,11 +164,18 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         }
 
         self.episode_length_s = 36.0
-        self.rewards.action_rate_l2.weight = -3.0e-2
+        self.rewards.action_rate_l2.weight = -8.0e-2
         self.rewards.undesired_contacts.weight = -0.15
-        self.rewards.motion_body_pos.weight = 1.5
-        self.rewards.motion_body_ori.weight = 1.5
-        self.terminations.anchor_pos.params["threshold"] = 0.15
+        self.rewards.motion_global_anchor_pos.weight = 1.0
+        self.rewards.motion_global_anchor_ori.weight = 1.0
+        self.rewards.motion_body_pos.weight = 0.5
+        self.rewards.motion_body_ori.weight = 0.5
+        self.rewards.motion_body_lin_vel.weight = 0.5
+        self.rewards.motion_body_ang_vel.weight = 0.5
+        self.rewards.motion_body_pos.params["std"] = 0.6
+        self.rewards.motion_body_ori.params["std"] = 0.8
+        self.observations.policy.command.noise = Unoise(n_min=-0.05, n_max=0.05)
+        self.terminations.anchor_pos.params["threshold"] = 0.20
         self.terminations.anchor_ori.params["threshold"] = 1.0
         self.terminations.ee_body_pos.params["threshold"] = 0.4
 

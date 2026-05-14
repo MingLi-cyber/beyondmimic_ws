@@ -74,6 +74,7 @@ python scripts/rsl_rl/train.py --task Tracking-Flat-PM01-Fight-v0 --motion_file 
 python scripts/rsl_rl/play.py --task Tracking-Flat-PM01-Fight-v0 --num_envs 1 --motion_file ../assets/motions/<name>.npz
 
 # 8. 部署 (仿真或真机)
+source /opt/ros/humble/setup.bash   # 必须先 source 系统 ROS2 (提供 rclpy), 再 source workspace
 source ../engineai_ros2_workspace/install/setup.bash
 cd ../deploy && python3 ros2_deploy_fight_mimic.py
 ```
@@ -83,6 +84,7 @@ cd ../deploy && python3 ros2_deploy_fight_mimic.py
 ```bash
 cd engineai_ros2_workspace
 ./scripts/build_nodes.sh sim
+source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 launch mujoco_simulator mujoco_simulator.launch.py
 ```
