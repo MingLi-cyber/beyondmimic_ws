@@ -396,6 +396,26 @@ PM01FightEnvCfg 额外改动：
 | action_rate_l2 | -5e-2 | 搏击动作更快更猛，避免压平上肢快速摆动 |
 | undesired_contacts | -5e-2 | 减轻近身动作、上肢碰撞的惩罚 |
 
+PM01FightLMEnvCfg 额外改动（弱参考跟踪策略）：
+
+当参考动作 (pkl) 质量不佳时，强行跟踪每个关节位置会导致不稳定姿态。Fight_LM 改为"锚点跟随 + 四肢自主"：
+
+| 修改项 | 新值 | 理由 |
+|---|---|---|
+| motion_global_anchor_pos | 0.7→1.0 | 加重根节点位置跟踪 |
+| motion_global_anchor_ori | 0.7→1.0 | 加重根节点朝向跟踪 |
+| motion_body_pos | 1.5→0.5 | body 位置权重减半，四肢不硬追 |
+| motion_body_ori | 1.5→0.5 | body 朝向权重减半 |
+| motion_body_lin_vel | 1.0→0.5 | 身体线速度不硬追 |
+| motion_body_ang_vel | 1.0→0.5 | 身体角速度不硬追 |
+| motion_body_pos.std | 0.3→0.6 | 位置误差容忍度翻倍 |
+| motion_body_ori.std | 0.4→0.8 | 朝向误差容忍度翻倍 |
+| action_rate_l2 | -0.03→-0.08 | 鼓励平滑自主运动 |
+| command noise | 无→U(±0.05rad) | 观测模糊化，不精确死追参考关节 |
+| anchor_pos threshold | 0.15→0.20 | 终止放宽，更多探索空间 |
+
+核心思想：参考轨迹提供"往哪走"的意图 (anchor)，但"怎么走" (关节协调) 由策略通过 stability 反馈自己学。
+
 #### 域随机化
 
 继承自 TrackingEnvCfg，PM01FightEnvCfg 未修改：
@@ -435,13 +455,16 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
   --headless
 ```
 
-### 9.2 三个版本有什么区别
+### 9.2 各版本区别
 
 - `Tracking-Flat-PM01-v0`：标准版本，policy 观测最完整，最适合作为 PM01 的第一版训练基线
+- `Tracking-Flat-PM01-Fight-v0`：搏击版本，高强度推挤 + 动作跟踪，终止阈值更宽松
+- `Tracking-Flat-PM01-Fight_LM-v0`：弱参考跟踪版本，降低 body 跟踪权重 + 观测加噪 + 加大平滑惩罚。适用于参考动作质量不佳的场景，策略自主维持姿态而非死追参考关节
+- `Tracking-Flat-PM01-Dance-v0`：舞蹈版本，self-collision 开启 + 密集推挤，长时间 (36s)
 - `Tracking-Flat-PM01-Wo-State-Estimation-v0`：弱观测版本，去掉了 policy 中的 `motion_anchor_pos_b` 和 `base_lin_vel`，训练更难更慢
 - `Tracking-Flat-PM01-Low-Freq-v0`：低控制频率版本，对 `action_rate_l2`、gamma、lam、num_steps_per_env 做了配套调整
 
-推荐顺序：先训 v0 → 训稳后试 Low-Freq → 最后试 Wo-State-Estimation。
+推荐顺序：先训 v0 → 训稳后试 Fight → 参考动作差用 Fight_LM → 最后试 Low-Freq / Wo-State-Estimation。
 
 ### 9.3 训练时优先调哪些参数
 
