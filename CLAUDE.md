@@ -132,5 +132,5 @@ python scripts/bvh_to_robot.py --bvh_file assets/lafan1/<file>.bvh --format lafa
 
 - Remote: `bm` → `git@192.168.3.16:liming/beyondmimic_ws.git`
 - 本机改代码 → `git push bm main`，仿真机 `git pull bm main`
-- 不进入仓库: `*.pt/pth/pkl/npz/onnx`, GVHMR checkpoints, wandb/outputs
+- 不进入仓库: `*.pt/pth/pkl/onnx`, GVHMR checkpoints, wandb/outputs
 - 当前 tag: `pm01-fight-deploy-v1.0`
