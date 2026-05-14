@@ -487,10 +487,12 @@ python scripts/rsl_rl/play.py \
 Fight_LM：
 ```bash
 python scripts/rsl_rl/play.py \
-  --task Tracking-Flat-PM01-Fight_LM-v0 \
+  --task Tracking-Flat-PM01-Fight_LM-Play-v0 \
   --num_envs 1 \
   --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_lm_pm01.npz
 ```
+
+Play 任务会自动从 NPZ 计算回放时长（`帧数 × step_dt`），关闭所有随机化，从第一帧顺序播放动作序列直到结束。`--motion_file` 可省略，默认匹配 task 对应的 motion。
 
 如果你要录视频，可以额外加 `--video --video_length 300`。
 
