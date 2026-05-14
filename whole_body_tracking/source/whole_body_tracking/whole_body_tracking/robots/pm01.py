@@ -273,12 +273,12 @@ PM01_DANCE_MIMIC_CFG = _build_pm01_cfg(
     actuator_kwargs={"min_delay": 0, "max_delay": 1},
 )
 
-# Fight_LM: extracted from fight_lm_pm01.npz first frame.
+# Fight_LM: extracted from fight_lm_pm01.npz first frame, clamped to joint limits.
 PM01_FIGHT_LM_INIT_JOINT_POS = {
     "J00_HIP_PITCH_L": -0.180781,  "J01_HIP_ROLL_L": -0.216926,  "J02_HIP_YAW_L": -0.074351,
     "J03_KNEE_PITCH_L":  0.119129,  "J04_ANKLE_PITCH_L": -0.199812,  "J05_ANKLE_ROLL_L": -0.116443,
     "J06_HIP_PITCH_R": -0.043324,  "J07_HIP_ROLL_R":  0.000000,  "J08_HIP_YAW_R": -0.112834,
-    "J09_KNEE_PITCH_R":  0.270067,  "J10_ANKLE_PITCH_R":  0.359672,  "J11_ANKLE_ROLL_R": -0.390603,
+    "J09_KNEE_PITCH_R":  0.270067,  "J10_ANKLE_PITCH_R":  0.359672,  "J11_ANKLE_ROLL_R": -0.261800,
     "J12_WAIST_YAW":  0.341547,
     "J13_SHOULDER_PITCH_L":  0.402447,  "J14_SHOULDER_ROLL_L": -0.116423,  "J15_SHOULDER_YAW_L": -0.054413,
     "J16_ELBOW_PITCH_L": -0.222531,  "J17_ELBOW_YAW_L": -0.162789,
