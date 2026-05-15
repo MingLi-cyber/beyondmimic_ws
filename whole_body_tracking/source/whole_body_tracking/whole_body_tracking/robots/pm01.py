@@ -64,7 +64,7 @@ def _workspace_root() -> Path:
 
 
 PM01_URDF_PATH = (
-    _workspace_root() / "GMR" / "assets" / "engineai_pm01" / "urdf" / "serial_pm_v2.urdf"
+    _workspace_root() / "assets" / "robots" / "pm01_edu" / "urdf" / "serial_pm01_edu.urdf"
 ).as_posix()
 
 # ---------------------------------------------------------------------------

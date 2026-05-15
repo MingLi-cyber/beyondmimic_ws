@@ -1,4 +1,4 @@
-urdf: serial_pm_v2.urdf
+urdf: serial_pm01_edu.urdf
 xml: pm_v2.xml
 
 model_param:
