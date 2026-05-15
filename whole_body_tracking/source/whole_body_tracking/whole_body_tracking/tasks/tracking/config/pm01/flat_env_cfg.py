@@ -130,7 +130,7 @@ class PM01DanceEnvCfg(PM01PushRobustEnvCfg):
         }
 
         self.episode_length_s = 36.0
-        self.rewards.action_rate_l2.weight = -3.0e-2
+        self.rewards.action_rate_l2.weight = -5.0e-2
         self.rewards.undesired_contacts.weight = -0.15
         self.rewards.motion_body_pos.weight = 1.5
         self.rewards.motion_body_ori.weight = 1.5
@@ -163,7 +163,7 @@ class PM01Fight2EnvCfg(PM01PushRobustEnvCfg):
         }
 
         self.episode_length_s = 42.0
-        self.rewards.action_rate_l2.weight = -5.0e-3
+        self.rewards.action_rate_l2.weight = -5.0e-2
         self.rewards.undesired_contacts.weight = -0.15
         self.rewards.motion_global_anchor_pos.weight = 1.5
         self.rewards.motion_global_anchor_ori.weight = 1.5

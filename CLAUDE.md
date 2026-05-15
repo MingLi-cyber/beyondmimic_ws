@@ -76,7 +76,7 @@ python scripts/rsl_rl/play.py --task Tracking-Flat-PM01-Fight-v0 --num_envs 1 --
 # 8. 部署 (仿真或真机)
 source /opt/ros/humble/setup.bash   # 必须先 source 系统 ROS2 (提供 rclpy), 再 source workspace
 source ../engineai_ros2_workspace/install/setup.bash
-cd ../deploy && python3 ros2_deploy_fight_mimic.py
+cd ../deploy && python3 mimic_deploy.py --mimic dance
 ```
 
 ### MuJoCo 仿真

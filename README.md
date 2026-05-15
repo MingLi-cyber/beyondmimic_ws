@@ -593,14 +593,15 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/play.py \
 
 部署脚本位于：
 
-- `/home/dex/beyondmimic_ws/deploy/ros2_deploy_fight_mimic.py`
+- `/home/dex/beyondmimic_ws/deploy/mimic_deploy.py`（通过 `--mimic dance|fight|fight2` 选择动作配置）
 
-所需文件：
+所需文件由 `deploy/config/<name>.yaml` 指定，默认路径：
 
-| 文件 | 默认路径 |
-|---|---|
-| policy.pt | `assets/policies/fight/policy.pt` |
-| fight_pm01.npz | `assets/motions/fight_pm01.npz` |
+| mimic | policy.pt | motion npz |
+|-------|-----------|------------|
+| fight | `assets/policies/fight/policy.pt` | `assets/motions/fight_pm01.npz` |
+| fight2 | `assets/policies/fight2/policy.pt` | `assets/motions/fight2_pm01.npz` |
+| dance | `assets/policies/dance/policy.pt` | `assets/motions/dance_refined_pm01.npz` |
 
 ### 12.2 EngineAI ROS2 工作空间
 
@@ -681,7 +682,7 @@ ros2 launch mujoco_simulator mujoco_simulator.launch.py
    source /home/dex/beyondmimic_ws/engineai_ros2_workspace/install/setup.bash
    conda activate ros2
    cd /home/dex/beyondmimic_ws/deploy
-   python3 fight.py
+   python3 mimic_deploy.py --mimic fight
    ```
 
 部署脚本会：
@@ -696,11 +697,12 @@ ros2 launch mujoco_simulator mujoco_simulator.launch.py
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
-| `--policy-path` | `assets/policies/fight/policy.pt` | 策略文件路径 |
-| `--trajectory-path` | `assets/motions/fight_pm01.npz` | 参考轨迹 NPZ |
+| `--mimic` | `dance` | 动作配置名，加载 `deploy/config/<name>.yaml`（可选 dance/fight/fight2） |
+| `--policy-path` | 由 config 决定 | 策略文件路径，可覆盖 YAML 默认值 |
+| `--trajectory-path` | 由 config 决定 | 参考轨迹 NPZ，可覆盖 YAML 默认值 |
 | `--simulation-dt` | 0.001 | 仿真/硬件步长 (s) |
 | `--control-decimation` | 20 | 控制降采样 (控制周期 = dt × decimation = 0.02s = 50Hz) |
-| `--ready-duration` | 2.0 | 准备阶段插值时长 (s) |
+| `--ready-duration` | 3.0 | 准备阶段插值时长 (s) |
 | `--start-step` | 0 | 起始运动帧索引 |
 | `--auto-stop` | False | 轨迹播放完自动停止 |
 | `--base-ang-vel-scale` | 1.0 | 基座角速度缩放 |
