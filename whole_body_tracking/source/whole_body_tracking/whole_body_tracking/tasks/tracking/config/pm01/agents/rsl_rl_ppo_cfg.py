@@ -46,10 +46,10 @@ class PM01DancePPORunnerCfg(PM01FlatPPORunnerCfg):
 
 
 @configclass
-class PM01FightLMPPORunnerCfg(PM01FlatPPORunnerCfg):
+class PM01Fight2PPORunnerCfg(PM01FlatPPORunnerCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.experiment_name = "pm01_fight_lm_push_robust"
+        self.experiment_name = "pm01_fight2_push_robust"
 
 
 @configclass

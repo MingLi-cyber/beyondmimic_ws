@@ -21,7 +21,7 @@
 - `Tracking-Flat-PM01-Low-Freq-v0`（低控制频率版本）
 - `Tracking-Flat-PM01-Fight-v0`（搏击版本）
 - `Tracking-Flat-PM01-Dance-v0`（舞蹈版本）
-- `Tracking-Flat-PM01-Fight_LM-v0`（Fight_LM 版本）
+- `Tracking-Flat-PM01-Fight2-v0`（Fight2 版本）
 
 ## 2. 环境前提
 
@@ -133,7 +133,7 @@ python /home/dex/beyondmimic_ws/GMR/scripts/gvhmr_to_robot.py \
 如果已有 CSV 需要修正，无需重跑 GMR：
 ```bash
 cd /home/dex/beyondmimic_ws/GMR && conda run -n gmr python scripts/ground_csv.py \
-  --input_file motions/engineai_pm01/csv/fight_lm.csv
+  --input_file motions/engineai_pm01/csv/fight2.csv
 ```
 
 这一步的核心产物通常是：
@@ -280,11 +280,11 @@ timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/
   --headless
 ```
 
-Fight_LM：
+Fight2：
 ```bash
 timeout 180s python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Fight_LM-v0 \
-  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_lm_pm01.npz \
+  --task Tracking-Flat-PM01-Fight2-v0 \
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight2_pm01.npz \
   --num_envs 1 \
   --max_iterations 5 \
   --headless
@@ -323,16 +323,16 @@ python scripts/rsl_rl/train.py \
   --max_iterations 80000
 ```
 
-### Fight_LM 训练
+### Fight2 训练
 
 ```bash
 python scripts/rsl_rl/train.py \
-  --task Tracking-Flat-PM01-Fight_LM-v0 \
-  --motion_file assets/motions/fight_lm_pm01.npz \
+  --task Tracking-Flat-PM01-Fight2-v0 \
+  --motion_file assets/motions/fight2_pm01.npz \
   --headless \
   --logger wandb \
   --log_project_name pm01_mimic \
-  --run_name fight_lm_pm01 \
+  --run_name fight2_pm01 \
   --device cuda:1 \
   --num_envs 8192 \
   --max_iterations 80000
@@ -398,7 +398,7 @@ PM01FightEnvCfg 额外改动：
 
 PM01FightLMEnvCfg 额外改动（弱参考跟踪策略）：
 
-当参考动作 (pkl) 质量不佳时，强行跟踪每个关节位置会导致不稳定姿态。Fight_LM 改为"锚点跟随 + 四肢自主"：
+当参考动作 (pkl) 质量不佳时，强行跟踪每个关节位置会导致不稳定姿态。Fight2 改为"锚点跟随 + 四肢自主"：
 
 | 修改项 | 新值 | 理由 |
 |---|---|---|
@@ -458,12 +458,12 @@ python /home/dex/beyondmimic_ws/whole_body_tracking/scripts/rsl_rl/train.py \
 
 - `Tracking-Flat-PM01-v0`：标准版本，policy 观测最完整，最适合作为 PM01 的第一版训练基线
 - `Tracking-Flat-PM01-Fight-v0`：搏击版本，高强度推挤 + 动作跟踪，终止阈值更宽松
-- `Tracking-Flat-PM01-Fight_LM-v0`：弱参考跟踪版本，降低 body 跟踪权重 + 观测加噪 + 加大平滑惩罚。适用于参考动作质量不佳的场景，策略自主维持姿态而非死追参考关节
+- `Tracking-Flat-PM01-Fight2-v0`：弱参考跟踪版本，降低 body 跟踪权重 + 观测加噪 + 加大平滑惩罚。适用于参考动作质量不佳的场景，策略自主维持姿态而非死追参考关节
 - `Tracking-Flat-PM01-Dance-v0`：舞蹈版本，self-collision 开启 + 密集推挤，长时间 (36s)
 - `Tracking-Flat-PM01-Wo-State-Estimation-v0`：弱观测版本，去掉了 policy 中的 `motion_anchor_pos_b` 和 `base_lin_vel`，训练更难更慢
 - `Tracking-Flat-PM01-Low-Freq-v0`：低控制频率版本，对 `action_rate_l2`、gamma、lam、num_steps_per_env 做了配套调整
 
-推荐顺序：先训 v0 → 训稳后试 Fight → 参考动作差用 Fight_LM → 最后试 Low-Freq / Wo-State-Estimation。
+推荐顺序：先训 v0 → 训稳后试 Fight → 参考动作差用 Fight2 → 最后试 Low-Freq / Wo-State-Estimation。
 
 ### 9.3 训练时优先调哪些参数
 
@@ -515,12 +515,12 @@ python scripts/rsl_rl/play.py \
   --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_pm01.npz
 ```
 
-Fight_LM：
+Fight2：
 ```bash
 python scripts/rsl_rl/play.py \
-  --task Tracking-Flat-PM01-Fight_LM-Play-v0 \
+  --task Tracking-Flat-PM01-Fight2-Play-v0 \
   --num_envs 1 \
-  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight_lm_pm01.npz
+  --motion_file /home/dex/beyondmimic_ws/assets/motions/fight2_pm01.npz
 ```
 
 Play 任务会自动从 NPZ 计算回放时长（`帧数 × step_dt`），关闭所有随机化，从第一帧顺序播放动作序列直到结束。`--motion_file` 可省略，默认匹配 task 对应的 motion。

@@ -20,7 +20,7 @@ beyondmimic_ws/
 ├── assets/
 │   ├── motions/              # 训练用 NPZ 参考动作
 │   ├── policies/fight/       # 搏击策略 (policy.pt / policy.onnx)
-│   ├── policies/fight_lm/    # Fight_LM 策略
+│   ├── policies/fight2/    # Fight2 策略
 │   ├── robots/pm01/          # PM01 MuJoCo 模型
 │   └── environments/         # 仿真场景
 └── docs/                     # 问题记录与参考文档
@@ -42,7 +42,7 @@ beyondmimic_ws/
 - deploy: `/home/dex/beyondmimic_ws/deploy`
 - ROS2 workspace: `/home/dex/beyondmimic_ws/engineai_ros2_workspace`
 - Training assets: `/home/dex/beyondmimic_ws/assets/motions/`
-- Policy output: `/home/dex/beyondmimic_ws/assets/policies/fight/` (fight_lm: `assets/policies/fight_lm/`)
+- Policy output: `/home/dex/beyondmimic_ws/assets/policies/fight/` (fight2: `assets/policies/fight2/`)
 
 ## Common Workflows
 
@@ -102,7 +102,7 @@ python scripts/bvh_to_robot.py --bvh_file assets/lafan1/<file>.bvh --format lafa
 - `Tracking-Flat-PM01-Wander-Push-Robust-v0` — Wander 推挤鲁棒
 - `Tracking-Flat-PM01-Fight-v0` — 搏击推挤鲁棒（主要训练任务）
 - `Tracking-Flat-PM01-Dance-v0` — Dance 推挤鲁棒
-- `Tracking-Flat-PM01-Fight_LM-v0` — Fight_LM 推挤鲁棒
+- `Tracking-Flat-PM01-Fight2-v0` — Fight2 推挤鲁棒
 - `Tracking-Flat-PM01-Low-Freq-v0` — 低控制频率
 - `Tracking-Flat-PM01-Wo-State-Estimation-v0` — 弱观测
 
@@ -121,9 +121,9 @@ python scripts/bvh_to_robot.py --bvh_file assets/lafan1/<file>.bvh --format lafa
 训练时关节顺序 (policy 顺序) ≠ ROS 消息顺序。部署脚本通过 `POLICY_TO_ROS` / `ROS_TO_POLICY` 索引映射做双向转换：
 `target_ros = (default_joint_pos + action_scale × action)[ROS_TO_POLICY]`
 
-### Fight_LM 弱参考跟踪策略
+### Fight2 弱参考跟踪策略
 
-当参考动作 (pkl) 质量不佳时，强行跟踪每个关节位置会导致不稳定姿态。Fight_LM 改为"锚点跟随 + 四肢自主"策略：
+当参考动作 (pkl) 质量不佳时，强行跟踪每个关节位置会导致不稳定姿态。Fight2 改为"锚点跟随 + 四肢自主"策略：
 
 - **奖励层面**: body 跟踪权重减半 (1.5→0.5)，anchor 权重提升 (0.7→1.0)，body 奖励的 Gaussian std 翻倍增大容忍度
 - **观测层面**: command 不加噪声，奖励弱化已足够传达"不用死追"的信号，降低对精确关节角度的依赖

@@ -33,8 +33,8 @@ except ModuleNotFoundError as err:
 
 
 ASSETS_DIR = Path("/home/dex/beyondmimic_ws/assets")
-DEFAULT_POLICY_PATH = ASSETS_DIR / "policies" / "fight_lm" / "policy.pt"
-DEFAULT_TRAJECTORY_PATH = ASSETS_DIR / "motions" / "fight_lm_pm01.npz"
+DEFAULT_POLICY_PATH = ASSETS_DIR / "policies" / "fight2" / "policy.pt"
+DEFAULT_TRAJECTORY_PATH = ASSETS_DIR / "motions" / "fight2_pm01.npz"
 
 NUM_ACTIONS = 24
 OBS_DIM = 129
@@ -99,7 +99,7 @@ ROS_NAME_TO_INDEX = {name: index for index, name in enumerate(PM01_JOINT_NAMES_R
 POLICY_TO_ROS = np.array([ROS_NAME_TO_INDEX[name] for name in PM01_JOINT_NAMES_POLICY], dtype=np.int64)
 ROS_TO_POLICY = np.argsort(POLICY_TO_ROS)
 
-# Fight_LM shares Dance init/stiffness/damping config.
+# Fight2 shares Dance init/stiffness/damping config.
 # q_des = default_joint_pos + action_scale * action.
 # fmt: off
 DEFAULT_JOINT_POS_POLICY = np.array(
@@ -164,28 +164,28 @@ ACTION_SCALE_POLICY = np.array(
 
 JOINT_STIFFNESS_POLICY = np.array(
     [
-        178.84,  # J00_HIP_PITCH_L
-        178.84,  # J06_HIP_PITCH_R
+        200.0,   # J00_HIP_PITCH_L
+        200.0,   # J06_HIP_PITCH_R
         26.45,   # J12_WAIST_YAW
-        178.84,  # J01_HIP_ROLL_L
-        178.84,  # J07_HIP_ROLL_R
+        150.0,   # J01_HIP_ROLL_L
+        150.0,   # J07_HIP_ROLL_R
         26.45,   # J13_SHOULDER_PITCH_L
         26.45,   # J18_SHOULDER_PITCH_R
         26.45,   # J23_HEAD_YAW
-        60.0,    # J02_HIP_YAW_L
-        60.0,    # J08_HIP_YAW_R
+        150.0,   # J02_HIP_YAW_L
+        150.0,   # J08_HIP_YAW_R
         26.45,   # J14_SHOULDER_ROLL_L
         26.45,   # J19_SHOULDER_ROLL_R
-        178.84,  # J03_KNEE_PITCH_L
-        178.84,  # J09_KNEE_PITCH_R
+        200.0,   # J03_KNEE_PITCH_L
+        200.0,   # J09_KNEE_PITCH_R
         26.45,   # J15_SHOULDER_YAW_L
         26.45,   # J20_SHOULDER_YAW_R
-        50.0,    # J04_ANKLE_PITCH_L
-        50.0,    # J10_ANKLE_PITCH_R
+        150.0,   # J04_ANKLE_PITCH_L
+        150.0,   # J10_ANKLE_PITCH_R
         26.45,   # J16_ELBOW_PITCH_L
         26.45,   # J21_ELBOW_PITCH_R
-        50.0,    # J05_ANKLE_ROLL_L
-        50.0,    # J11_ANKLE_ROLL_R
+        150.0,   # J05_ANKLE_ROLL_L
+        150.0,   # J11_ANKLE_ROLL_R
         26.45,   # J17_ELBOW_YAW_L
         26.45,   # J22_ELBOW_YAW_R
     ],
@@ -194,28 +194,28 @@ JOINT_STIFFNESS_POLICY = np.array(
 
 JOINT_DAMPING_POLICY = np.array(
     [
-        11.39,   # J00_HIP_PITCH_L
-        11.39,   # J06_HIP_PITCH_R
+        7.0,     # J00_HIP_PITCH_L
+        7.0,     # J06_HIP_PITCH_R
         1.68,    # J12_WAIST_YAW
-        11.39,   # J01_HIP_ROLL_L
-        11.39,   # J07_HIP_ROLL_R
+        3.0,     # J01_HIP_ROLL_L
+        3.0,     # J07_HIP_ROLL_R
         1.68,    # J13_SHOULDER_PITCH_L
         1.68,    # J18_SHOULDER_PITCH_R
         1.68,    # J23_HEAD_YAW
-        1.68,    # J02_HIP_YAW_L
-        1.68,    # J08_HIP_YAW_R
+        7.0,     # J02_HIP_YAW_L
+        7.0,     # J08_HIP_YAW_R
         1.68,    # J14_SHOULDER_ROLL_L
         1.68,    # J19_SHOULDER_ROLL_R
         7.0,     # J03_KNEE_PITCH_L
         7.0,     # J09_KNEE_PITCH_R
         1.68,    # J15_SHOULDER_YAW_L
         1.68,    # J20_SHOULDER_YAW_R
-        1.68,    # J04_ANKLE_PITCH_L
-        1.68,    # J10_ANKLE_PITCH_R
+        7.0,     # J04_ANKLE_PITCH_L
+        7.0,     # J10_ANKLE_PITCH_R
         1.68,    # J16_ELBOW_PITCH_L
         1.68,    # J21_ELBOW_PITCH_R
-        1.68,    # J05_ANKLE_ROLL_L
-        1.68,    # J11_ANKLE_ROLL_R
+        7.0,     # J05_ANKLE_ROLL_L
+        7.0,     # J11_ANKLE_ROLL_R
         1.68,    # J17_ELBOW_YAW_L
         1.68,    # J22_ELBOW_YAW_R
     ],
@@ -352,7 +352,7 @@ def set_torque_feedforward(cmd: JointCommand, values: list[float]) -> None:
         cmd.torque_feedforward = values
 
 
-class PM01FightLMMimicDeployNode(Node):
+class PM01Fight2MimicDeployNode(Node):
     def __init__(
         self,
         policy_path: Path,
@@ -368,7 +368,7 @@ class PM01FightLMMimicDeployNode(Node):
         base_ang_vel_scale: float,
         joint_vel_scale: float,
     ):
-        super().__init__("pm01_fight_lm_mimic_deploy")
+        super().__init__("pm01_fight2_mimic_deploy")
 
         if not policy_path.is_file():
             raise FileNotFoundError(f"Policy file not found: {policy_path}")
@@ -427,7 +427,7 @@ class PM01FightLMMimicDeployNode(Node):
 
         self._warm_up_policy()
         self.get_logger().info(
-            "Loaded PM01 fight_lm mimic policy: path=%s, device=%s, obs_dim=%d, control_period=%.4fs, "
+            "Loaded PM01 fight2 mimic policy: path=%s, device=%s, obs_dim=%d, control_period=%.4fs, "
             "decimation=%d, mode=%s, motion_frames=%s"
             % (
                 str(policy_path),
@@ -647,7 +647,7 @@ class PM01FightLMMimicDeployNode(Node):
 
 def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(
-        description="Deploy PM01 fight_lm mimic TorchScript policy over ROS2 hardware topics."
+        description="Deploy PM01 fight2 mimic TorchScript policy over ROS2 hardware topics."
     )
     parser.add_argument("--policy-path", type=Path, default=DEFAULT_POLICY_PATH)
     parser.add_argument("--trajectory-path", type=Path, default=DEFAULT_TRAJECTORY_PATH)
@@ -670,7 +670,7 @@ def main(args=None) -> None:
     node = None
     try:
         rclpy.init(args=ros_args)
-        node = PM01FightLMMimicDeployNode(
+        node = PM01Fight2MimicDeployNode(
             policy_path=parsed_args.policy_path.resolve(),
             trajectory_path=parsed_args.trajectory_path.resolve() if parsed_args.trajectory_path else None,
             imu_topic=parsed_args.imu_topic,

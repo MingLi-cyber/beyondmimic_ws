@@ -2,7 +2,7 @@
 
 Values are clamped to PM01 joint limits (from MuJoCo XML).
 Usage:
-  python scripts/npz_init_extract.py --npz assets/motions/fight_lm_pm01.npz
+  python scripts/npz_init_extract.py --npz assets/motions/fight2_pm01.npz
   python scripts/npz_init_extract.py --npz assets/motions/dance_pm01.npz --indent 4
 
 The output is a Python dict literal ready to paste into pm01.py.

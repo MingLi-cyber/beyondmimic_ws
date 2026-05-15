@@ -9,7 +9,7 @@ from whole_body_tracking.robots.pm01 import (
     PM01_FIGHT_CFG,
     PM01_TRACKED_BODY_NAMES,
     PM01_WANDER_CFG,
-    PM01_FIGHT_LM_CFG,
+    PM01_FIGHT2_CFG,
 )
 from whole_body_tracking.tasks.tracking.config.pm01.agents.rsl_rl_ppo_cfg import LOW_FREQ_SCALE
 from whole_body_tracking.tasks.tracking.tracking_env_cfg import TrackingEnvCfg
@@ -140,10 +140,10 @@ class PM01DanceEnvCfg(PM01PushRobustEnvCfg):
 
 
 @configclass
-class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
+class PM01Fight2EnvCfg(PM01PushRobustEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.scene.robot = PM01_FIGHT_LM_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.scene.robot = PM01_FIGHT2_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
         if self.scene.robot.spawn.articulation_props is not None:
             self.scene.robot.spawn.articulation_props.enabled_self_collisions = True
@@ -154,8 +154,8 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.curriculum = None
         self.events.push_robot.interval_range_s = (1.0, 3.0)
         self.events.push_robot.params["velocity_range"] = {
-            "x": (-0.5, 0.5),
-            "y": (-0.5, 0.5),
+            "x": (-0.75, 0.75),
+            "y": (-0.75, 0.75),
             "z": (-0.2, 0.2),
             "roll": (-0.52, 0.52),
             "pitch": (-0.52, 0.52),
@@ -165,8 +165,8 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
         self.episode_length_s = 42.0
         self.rewards.action_rate_l2.weight = -5.0e-3
         self.rewards.undesired_contacts.weight = -0.15
-        self.rewards.motion_global_anchor_pos.weight = 1.0
-        self.rewards.motion_global_anchor_ori.weight = 1.0
+        self.rewards.motion_global_anchor_pos.weight = 1.5
+        self.rewards.motion_global_anchor_ori.weight = 1.5
         self.rewards.motion_body_pos.weight = 1.0
         self.rewards.motion_body_ori.weight = 1.0
         self.rewards.motion_body_lin_vel.weight = 0.5
@@ -179,7 +179,7 @@ class PM01FightLMEnvCfg(PM01PushRobustEnvCfg):
 
 
 @configclass
-class PM01FightLMPlayEnvCfg(PM01FightLMEnvCfg):
+class PM01Fight2PlayEnvCfg(PM01Fight2EnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.observations.policy.enable_corruption = False

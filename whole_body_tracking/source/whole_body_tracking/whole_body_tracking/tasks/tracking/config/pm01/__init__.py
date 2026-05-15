@@ -64,21 +64,21 @@ gym.register(
 )
 
 gym.register(
-    id="Tracking-Flat-PM01-Fight_LM-v0",
+    id="Tracking-Flat-PM01-Fight2-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
-        "env_cfg_entry_point": flat_env_cfg.PM01FightLMEnvCfg,
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01FightLMPPORunnerCfg",
+        "env_cfg_entry_point": flat_env_cfg.PM01Fight2EnvCfg,
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01Fight2PPORunnerCfg",
     },
 )
 
 gym.register(
-    id="Tracking-Flat-PM01-Fight_LM-Play-v0",
+    id="Tracking-Flat-PM01-Fight2-Play-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
-        "env_cfg_entry_point": flat_env_cfg.PM01FightLMPlayEnvCfg,
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01FightLMPPORunnerCfg",
+        "env_cfg_entry_point": flat_env_cfg.PM01Fight2PlayEnvCfg,
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:PM01Fight2PPORunnerCfg",
     },
 )

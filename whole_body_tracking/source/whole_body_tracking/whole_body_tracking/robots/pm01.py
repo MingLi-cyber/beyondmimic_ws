@@ -4,6 +4,9 @@ import isaaclab.sim as sim_utils
 from isaaclab.actuators import DelayedPDActuatorCfg, ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 
+# ---------------------------------------------------------------------------
+# Joint names & body names
+# ---------------------------------------------------------------------------
 
 PM01_JOINT_NAMES = (
     "J00_HIP_PITCH_L",
@@ -53,41 +56,9 @@ PM01_TRACKED_BODY_NAMES = (
 )
 
 # ---------------------------------------------------------------------------
-# Per-motion initial joint positions (ROS order).
+# URDF
 # ---------------------------------------------------------------------------
 
-# fight/default.yaml
-PM01_FIGHT_INIT_JOINT_POS = {
-    "J00_HIP_PITCH_L": -0.24,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
-    "J03_KNEE_PITCH_L": 0.48,  "J04_ANKLE_PITCH_L": -0.24,  "J05_ANKLE_ROLL_L": 0.0,
-    "J06_HIP_PITCH_R": -0.24,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
-    "J09_KNEE_PITCH_R": 0.48,  "J10_ANKLE_PITCH_R": -0.24,  "J11_ANKLE_ROLL_R": 0.0,
-    "J12_WAIST_YAW": 0.0,
-    "J13_SHOULDER_PITCH_L": 0.2,  "J14_SHOULDER_ROLL_L": 0.13,  "J15_SHOULDER_YAW_L": 0.0,
-    "J16_ELBOW_PITCH_L": -0.65,  "J17_ELBOW_YAW_L": 0.0,
-    "J18_SHOULDER_PITCH_R": 0.2,  "J19_SHOULDER_ROLL_R": -0.13,  "J20_SHOULDER_YAW_R": 0.0,
-    "J21_ELBOW_PITCH_R": -0.65,  "J22_ELBOW_YAW_R": 0.0,
-    "J23_HEAD_YAW": 0.0,
-}
-
-# wander/default.yaml (same stance as fight).
-PM01_WANDER_INIT_JOINT_POS = PM01_FIGHT_INIT_JOINT_POS
-
-# rl_dance_example/default.yaml
-PM01_DANCE_INIT_JOINT_POS = {
-    "J00_HIP_PITCH_L": -0.06,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
-    "J03_KNEE_PITCH_L": 0.12,  "J04_ANKLE_PITCH_L": -0.06,  "J05_ANKLE_ROLL_L": 0.0,
-    "J06_HIP_PITCH_R": -0.06,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
-    "J09_KNEE_PITCH_R": 0.12,  "J10_ANKLE_PITCH_R": -0.06,  "J11_ANKLE_ROLL_R": 0.0,
-    "J12_WAIST_YAW": 0.0,
-    "J13_SHOULDER_PITCH_L": 0.0,  "J14_SHOULDER_ROLL_L": 0.15,  "J15_SHOULDER_YAW_L": 0.0,
-    "J16_ELBOW_PITCH_L": -0.25,  "J17_ELBOW_YAW_L": 0.0,
-    "J18_SHOULDER_PITCH_R": 0.0,  "J19_SHOULDER_ROLL_R": -0.15,  "J20_SHOULDER_YAW_R": 0.0,
-    "J21_ELBOW_PITCH_R": -0.25,  "J22_ELBOW_YAW_R": 0.0,
-    "J23_HEAD_YAW": 0.0,
-}
-
-# Dance mimic shares the same init pose as dance.
 def _workspace_root() -> Path:
     return Path(__file__).resolve().parents[5]
 
@@ -96,6 +67,9 @@ PM01_URDF_PATH = (
     _workspace_root() / "GMR" / "assets" / "engineai_pm01" / "urdf" / "serial_pm_v2.urdf"
 ).as_posix()
 
+# ---------------------------------------------------------------------------
+# Physical limits
+# ---------------------------------------------------------------------------
 
 PM01_EFFORT_LIMITS = {
     "J00_HIP_PITCH_L": 164.0,  "J01_HIP_ROLL_L": 164.0,  "J02_HIP_YAW_L": 61.0,
@@ -123,8 +97,81 @@ PM01_VELOCITY_LIMITS = {
     "J23_HEAD_YAW": 35.2,
 }
 
+PM01_ARMATURE = {
+    "J00_HIP_PITCH_L": 0.045325,  "J01_HIP_ROLL_L": 0.045325,  "J02_HIP_YAW_L": 0.039175,
+    "J03_KNEE_PITCH_L": 0.045325, "J04_ANKLE_PITCH_L": 0.039175, "J05_ANKLE_ROLL_L": 0.039175,
+    "J06_HIP_PITCH_R": 0.045325,  "J07_HIP_ROLL_R": 0.045325,  "J08_HIP_YAW_R": 0.039175,
+    "J09_KNEE_PITCH_R": 0.045325, "J10_ANKLE_PITCH_R": 0.039175, "J11_ANKLE_ROLL_R": 0.039175,
+    "J12_WAIST_YAW": 0.039175,
+    "J13_SHOULDER_PITCH_L": 0.039175, "J14_SHOULDER_ROLL_L": 0.039175, "J15_SHOULDER_YAW_L": 0.039175,
+    "J16_ELBOW_PITCH_L": 0.039175,  "J17_ELBOW_YAW_L": 0.039175,
+    "J18_SHOULDER_PITCH_R": 0.039175, "J19_SHOULDER_ROLL_R": 0.039175, "J20_SHOULDER_YAW_R": 0.039175,
+    "J21_ELBOW_PITCH_R": 0.039175,  "J22_ELBOW_YAW_R": 0.039175,
+    "J23_HEAD_YAW": 0.039175,
+}
+
 # ---------------------------------------------------------------------------
-# Per-motion joint stiffness (ROS order, dict[PM01_JOINT_NAME] = N·m/rad).
+# Per-motion initial joint positions
+# ---------------------------------------------------------------------------
+
+# fight/default.yaml
+PM01_FIGHT_INIT_JOINT_POS = {
+    "J00_HIP_PITCH_L": -0.24,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
+    "J03_KNEE_PITCH_L": 0.48,  "J04_ANKLE_PITCH_L": -0.24,  "J05_ANKLE_ROLL_L": 0.0,
+    "J06_HIP_PITCH_R": -0.24,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
+    "J09_KNEE_PITCH_R": 0.48,  "J10_ANKLE_PITCH_R": -0.24,  "J11_ANKLE_ROLL_R": 0.0,
+    "J12_WAIST_YAW": 0.0,
+    "J13_SHOULDER_PITCH_L": 0.2,  "J14_SHOULDER_ROLL_L": 0.13,  "J15_SHOULDER_YAW_L": 0.0,
+    "J16_ELBOW_PITCH_L": -0.65,  "J17_ELBOW_YAW_L": 0.0,
+    "J18_SHOULDER_PITCH_R": 0.2,  "J19_SHOULDER_ROLL_R": -0.13,  "J20_SHOULDER_YAW_R": 0.0,
+    "J21_ELBOW_PITCH_R": -0.65,  "J22_ELBOW_YAW_R": 0.0,
+    "J23_HEAD_YAW": 0.0,
+}
+
+# wander/default.yaml
+PM01_WANDER_INIT_JOINT_POS = {
+    "J00_HIP_PITCH_L": -0.24,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
+    "J03_KNEE_PITCH_L": 0.48,  "J04_ANKLE_PITCH_L": -0.24,  "J05_ANKLE_ROLL_L": 0.0,
+    "J06_HIP_PITCH_R": -0.24,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
+    "J09_KNEE_PITCH_R": 0.48,  "J10_ANKLE_PITCH_R": -0.24,  "J11_ANKLE_ROLL_R": 0.0,
+    "J12_WAIST_YAW": 0.0,
+    "J13_SHOULDER_PITCH_L": 0.2,  "J14_SHOULDER_ROLL_L": 0.13,  "J15_SHOULDER_YAW_L": 0.0,
+    "J16_ELBOW_PITCH_L": -0.65,  "J17_ELBOW_YAW_L": 0.0,
+    "J18_SHOULDER_PITCH_R": 0.2,  "J19_SHOULDER_ROLL_R": -0.13,  "J20_SHOULDER_YAW_R": 0.0,
+    "J21_ELBOW_PITCH_R": -0.65,  "J22_ELBOW_YAW_R": 0.0,
+    "J23_HEAD_YAW": 0.0,
+}
+
+# rl_dance_example/default.yaml
+PM01_DANCE_INIT_JOINT_POS = {
+    "J00_HIP_PITCH_L": -0.06,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
+    "J03_KNEE_PITCH_L": 0.12,  "J04_ANKLE_PITCH_L": -0.06,  "J05_ANKLE_ROLL_L": 0.0,
+    "J06_HIP_PITCH_R": -0.06,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
+    "J09_KNEE_PITCH_R": 0.12,  "J10_ANKLE_PITCH_R": -0.06,  "J11_ANKLE_ROLL_R": 0.0,
+    "J12_WAIST_YAW": 0.0,
+    "J13_SHOULDER_PITCH_L": 0.0,  "J14_SHOULDER_ROLL_L": 0.15,  "J15_SHOULDER_YAW_L": 0.0,
+    "J16_ELBOW_PITCH_L": -0.25,  "J17_ELBOW_YAW_L": 0.0,
+    "J18_SHOULDER_PITCH_R": 0.0,  "J19_SHOULDER_ROLL_R": -0.15,  "J20_SHOULDER_YAW_R": 0.0,
+    "J21_ELBOW_PITCH_R": -0.25,  "J22_ELBOW_YAW_R": 0.0,
+    "J23_HEAD_YAW": 0.0,
+}
+
+# Fight2: extracted from fight2_pm01.npz first frame, clamped to joint limits.
+PM01_FIGHT2_INIT_JOINT_POS = {
+    "J00_HIP_PITCH_L": -0.06,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
+    "J03_KNEE_PITCH_L": 0.12,  "J04_ANKLE_PITCH_L": -0.06,  "J05_ANKLE_ROLL_L": 0.0,
+    "J06_HIP_PITCH_R": -0.06,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
+    "J09_KNEE_PITCH_R": 0.12,  "J10_ANKLE_PITCH_R": -0.06,  "J11_ANKLE_ROLL_R": 0.0,
+    "J12_WAIST_YAW": 0.0,
+    "J13_SHOULDER_PITCH_L": 0.0,  "J14_SHOULDER_ROLL_L": 0.15,  "J15_SHOULDER_YAW_L": 0.0,
+    "J16_ELBOW_PITCH_L": -0.25,  "J17_ELBOW_YAW_L": 0.0,
+    "J18_SHOULDER_PITCH_R": 0.0,  "J19_SHOULDER_ROLL_R": -0.15,  "J20_SHOULDER_YAW_R": 0.0,
+    "J21_ELBOW_PITCH_R": -0.25,  "J22_ELBOW_YAW_R": 0.0,
+    "J23_HEAD_YAW": 0.0,
+}
+
+# ---------------------------------------------------------------------------
+# Per-motion joint stiffness
 # ---------------------------------------------------------------------------
 
 # rl_dance_example/default.yaml (joint_stiffness), ankle 50 / hip_yaw 60 for mimic stability.
@@ -141,7 +188,6 @@ PM01_DANCE_STIFFNESS = {
     "J23_HEAD_YAW": 26.45,
 }
 
-
 # fight/default.yaml (joint_stiffness).
 PM01_FIGHT_STIFFNESS = {
     "J00_HIP_PITCH_L": 200.0,  "J01_HIP_ROLL_L": 150.0,   "J02_HIP_YAW_L": 150.0,
@@ -156,11 +202,36 @@ PM01_FIGHT_STIFFNESS = {
     "J23_HEAD_YAW": 80.0,
 }
 
-# Wander reuses fight stance and PD.
-PM01_WANDER_STIFFNESS = PM01_FIGHT_STIFFNESS
+# wander/default.yaml (joint_stiffness).
+PM01_WANDER_STIFFNESS = {
+    "J00_HIP_PITCH_L": 200.0,  "J01_HIP_ROLL_L": 150.0,   "J02_HIP_YAW_L": 150.0,
+    "J03_KNEE_PITCH_L": 200.0, "J04_ANKLE_PITCH_L": 150.0, "J05_ANKLE_ROLL_L": 150.0,
+    "J06_HIP_PITCH_R": 200.0,  "J07_HIP_ROLL_R": 150.0,   "J08_HIP_YAW_R": 150.0,
+    "J09_KNEE_PITCH_R": 200.0, "J10_ANKLE_PITCH_R": 150.0, "J11_ANKLE_ROLL_R": 150.0,
+    "J12_WAIST_YAW": 200.0,
+    "J13_SHOULDER_PITCH_L": 80.0,  "J14_SHOULDER_ROLL_L": 80.0,  "J15_SHOULDER_YAW_L": 80.0,
+    "J16_ELBOW_PITCH_L": 80.0,   "J17_ELBOW_YAW_L": 80.0,
+    "J18_SHOULDER_PITCH_R": 80.0,  "J19_SHOULDER_ROLL_R": 80.0,  "J20_SHOULDER_YAW_R": 80.0,
+    "J21_ELBOW_PITCH_R": 80.0,   "J22_ELBOW_YAW_R": 80.0,
+    "J23_HEAD_YAW": 80.0,
+}
+
+# fight2: lower body PD from fight, upper body from dance.
+PM01_FIGHT2_STIFFNESS = {
+    "J00_HIP_PITCH_L": 200.0,  "J01_HIP_ROLL_L": 150.0,   "J02_HIP_YAW_L": 150.0,
+    "J03_KNEE_PITCH_L": 200.0, "J04_ANKLE_PITCH_L": 150.0, "J05_ANKLE_ROLL_L": 150.0,
+    "J06_HIP_PITCH_R": 200.0,  "J07_HIP_ROLL_R": 150.0,   "J08_HIP_YAW_R": 150.0,
+    "J09_KNEE_PITCH_R": 200.0, "J10_ANKLE_PITCH_R": 150.0, "J11_ANKLE_ROLL_R": 150.0,
+    "J12_WAIST_YAW": 26.45,
+    "J13_SHOULDER_PITCH_L": 26.45, "J14_SHOULDER_ROLL_L": 26.45, "J15_SHOULDER_YAW_L": 26.45,
+    "J16_ELBOW_PITCH_L": 26.45,  "J17_ELBOW_YAW_L": 26.45,
+    "J18_SHOULDER_PITCH_R": 26.45, "J19_SHOULDER_ROLL_R": 26.45, "J20_SHOULDER_YAW_R": 26.45,
+    "J21_ELBOW_PITCH_R": 26.45,  "J22_ELBOW_YAW_R": 26.45,
+    "J23_HEAD_YAW": 26.45,
+}
 
 # ---------------------------------------------------------------------------
-# Per-motion joint damping (ROS order, dict[PM01_JOINT_NAME] = N·m·s/rad).
+# Per-motion joint damping
 # ---------------------------------------------------------------------------
 
 # rl_dance_example/default.yaml (joint_damping), knee 7.0 / ankle 1.68 for mimic stability.
@@ -191,24 +262,37 @@ PM01_FIGHT_DAMPING = {
     "J23_HEAD_YAW": 3.0,
 }
 
-PM01_WANDER_DAMPING = PM01_FIGHT_DAMPING
-
-# ---------------------------------------------------------------------------
-# Armature (shared across all configs).
-# ---------------------------------------------------------------------------
-
-PM01_ARMATURE = {
-    "J00_HIP_PITCH_L": 0.045325,  "J01_HIP_ROLL_L": 0.045325,  "J02_HIP_YAW_L": 0.039175,
-    "J03_KNEE_PITCH_L": 0.045325, "J04_ANKLE_PITCH_L": 0.039175, "J05_ANKLE_ROLL_L": 0.039175,
-    "J06_HIP_PITCH_R": 0.045325,  "J07_HIP_ROLL_R": 0.045325,  "J08_HIP_YAW_R": 0.039175,
-    "J09_KNEE_PITCH_R": 0.045325, "J10_ANKLE_PITCH_R": 0.039175, "J11_ANKLE_ROLL_R": 0.039175,
-    "J12_WAIST_YAW": 0.039175,
-    "J13_SHOULDER_PITCH_L": 0.039175, "J14_SHOULDER_ROLL_L": 0.039175, "J15_SHOULDER_YAW_L": 0.039175,
-    "J16_ELBOW_PITCH_L": 0.039175,  "J17_ELBOW_YAW_L": 0.039175,
-    "J18_SHOULDER_PITCH_R": 0.039175, "J19_SHOULDER_ROLL_R": 0.039175, "J20_SHOULDER_YAW_R": 0.039175,
-    "J21_ELBOW_PITCH_R": 0.039175,  "J22_ELBOW_YAW_R": 0.039175,
-    "J23_HEAD_YAW": 0.039175,
+# wander/default.yaml (joint_damping).
+PM01_WANDER_DAMPING = {
+    "J00_HIP_PITCH_L": 7.0,  "J01_HIP_ROLL_L": 3.0,   "J02_HIP_YAW_L": 7.0,
+    "J03_KNEE_PITCH_L": 7.0, "J04_ANKLE_PITCH_L": 7.0, "J05_ANKLE_ROLL_L": 7.0,
+    "J06_HIP_PITCH_R": 7.0,  "J07_HIP_ROLL_R": 3.0,   "J08_HIP_YAW_R": 7.0,
+    "J09_KNEE_PITCH_R": 7.0, "J10_ANKLE_PITCH_R": 7.0, "J11_ANKLE_ROLL_R": 7.0,
+    "J12_WAIST_YAW": 3.0,
+    "J13_SHOULDER_PITCH_L": 3.0,  "J14_SHOULDER_ROLL_L": 3.0,  "J15_SHOULDER_YAW_L": 3.0,
+    "J16_ELBOW_PITCH_L": 3.0,   "J17_ELBOW_YAW_L": 3.0,
+    "J18_SHOULDER_PITCH_R": 3.0,  "J19_SHOULDER_ROLL_R": 3.0,  "J20_SHOULDER_YAW_R": 3.0,
+    "J21_ELBOW_PITCH_R": 3.0,   "J22_ELBOW_YAW_R": 3.0,
+    "J23_HEAD_YAW": 3.0,
 }
+
+# fight2: lower body PD from fight, upper body from dance.
+PM01_FIGHT2_DAMPING = {
+    "J00_HIP_PITCH_L": 7.0,  "J01_HIP_ROLL_L": 3.0,   "J02_HIP_YAW_L": 7.0,
+    "J03_KNEE_PITCH_L": 7.0, "J04_ANKLE_PITCH_L": 7.0, "J05_ANKLE_ROLL_L": 7.0,
+    "J06_HIP_PITCH_R": 7.0,  "J07_HIP_ROLL_R": 3.0,   "J08_HIP_YAW_R": 7.0,
+    "J09_KNEE_PITCH_R": 7.0, "J10_ANKLE_PITCH_R": 7.0, "J11_ANKLE_ROLL_R": 7.0,
+    "J12_WAIST_YAW": 1.68,
+    "J13_SHOULDER_PITCH_L": 1.68, "J14_SHOULDER_ROLL_L": 1.68, "J15_SHOULDER_YAW_L": 1.68,
+    "J16_ELBOW_PITCH_L": 1.68,  "J17_ELBOW_YAW_L": 1.68,
+    "J18_SHOULDER_PITCH_R": 1.68, "J19_SHOULDER_ROLL_R": 1.68, "J20_SHOULDER_YAW_R": 1.68,
+    "J21_ELBOW_PITCH_R": 1.68,  "J22_ELBOW_YAW_R": 1.68,
+    "J23_HEAD_YAW": 1.68,
+}
+
+# ---------------------------------------------------------------------------
+# Articulation config builder
+# ---------------------------------------------------------------------------
 
 def _build_pm01_cfg(
     init_joint_pos: dict[str, float],
@@ -261,6 +345,9 @@ def _build_pm01_cfg(
         },
     )
 
+# ---------------------------------------------------------------------------
+# Per-motion ArticulationCfg
+# ---------------------------------------------------------------------------
 
 PM01_WANDER_CFG = _build_pm01_cfg(PM01_WANDER_INIT_JOINT_POS, PM01_WANDER_STIFFNESS, PM01_WANDER_DAMPING)
 PM01_FIGHT_CFG = _build_pm01_cfg(PM01_FIGHT_INIT_JOINT_POS, PM01_FIGHT_STIFFNESS, PM01_FIGHT_DAMPING)
@@ -272,26 +359,10 @@ PM01_DANCE_MIMIC_CFG = _build_pm01_cfg(
     actuator_cfg_cls=DelayedPDActuatorCfg,
     actuator_kwargs={"min_delay": 0, "max_delay": 1},
 )
-
-# Fight_LM: extracted from fight_lm_pm01.npz first frame, clamped to joint limits.
-PM01_FIGHT_LM_INIT_JOINT_POS = {
-        "J00_HIP_PITCH_L": -0.06,  "J01_HIP_ROLL_L": 0.0,  "J02_HIP_YAW_L": 0.0,
-        "J03_KNEE_PITCH_L": 0.12,  "J04_ANKLE_PITCH_L": -0.06,  "J05_ANKLE_ROLL_L": 0.0,
-        "J06_HIP_PITCH_R": -0.06,  "J07_HIP_ROLL_R": 0.0,  "J08_HIP_YAW_R": 0.0,
-        "J09_KNEE_PITCH_R": 0.12,  "J10_ANKLE_PITCH_R": -0.06,  "J11_ANKLE_ROLL_R": 0.0,
-        "J12_WAIST_YAW": 0.0,
-        "J13_SHOULDER_PITCH_L": 0.0,  "J14_SHOULDER_ROLL_L": 0.15,  "J15_SHOULDER_YAW_L": 0.0,
-        "J16_ELBOW_PITCH_L": -0.25,  "J17_ELBOW_YAW_L": 0.0,
-        "J18_SHOULDER_PITCH_R": 0.0,  "J19_SHOULDER_ROLL_R": -0.15,  "J20_SHOULDER_YAW_R": 0.0,
-        "J21_ELBOW_PITCH_R": -0.25,  "J22_ELBOW_YAW_R": 0.0,
-        "J23_HEAD_YAW": 0.0,
-}
-PM01_FIGHT_LM_STIFFNESS = PM01_DANCE_STIFFNESS
-PM01_FIGHT_LM_DAMPING = PM01_DANCE_DAMPING
-PM01_FIGHT_LM_CFG = _build_pm01_cfg(
-    PM01_FIGHT_LM_INIT_JOINT_POS,
-    PM01_FIGHT_LM_STIFFNESS,
-    PM01_FIGHT_LM_DAMPING,
+PM01_FIGHT2_CFG = _build_pm01_cfg(
+    PM01_FIGHT2_INIT_JOINT_POS,
+    PM01_FIGHT2_STIFFNESS,
+    PM01_FIGHT2_DAMPING,
     actuator_cfg_cls=DelayedPDActuatorCfg,
     actuator_kwargs={"min_delay": 0, "max_delay": 1},
 )
@@ -299,8 +370,10 @@ PM01_FIGHT_LM_CFG = _build_pm01_cfg(
 # Backward-compatible default for generic PM01 uses.
 PM01_CFG = PM01_WANDER_CFG
 
+# ---------------------------------------------------------------------------
+# Action scale (matches pm01_native_sdk rl_dance_example/default.yaml)
+# ---------------------------------------------------------------------------
 
-# Matches pm01_native_sdk/assets/config/pm01_edu/rl_dance_example/default.yaml (action_scale).
 PM01_ACTION_SCALE = {
     "J00_HIP_PITCH_L": 0.229,  "J01_HIP_ROLL_L": 0.229,  "J02_HIP_YAW_L": 0.491,
     "J03_KNEE_PITCH_L": 0.229, "J04_ANKLE_PITCH_L": 0.25, "J05_ANKLE_ROLL_L": 0.25,
