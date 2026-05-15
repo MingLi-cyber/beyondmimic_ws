@@ -130,7 +130,7 @@ class PM01DanceEnvCfg(PM01PushRobustEnvCfg):
         }
 
         self.episode_length_s = 36.0
-        self.rewards.action_rate_l2.weight = -5.0e-2
+        self.rewards.action_rate_l2.weight = -5.0e-2 # -5.0e-3
         self.rewards.undesired_contacts.weight = -0.15
         self.rewards.motion_body_pos.weight = 1.5
         self.rewards.motion_body_ori.weight = 1.5
@@ -171,11 +171,11 @@ class PM01Fight2EnvCfg(PM01PushRobustEnvCfg):
         self.rewards.motion_body_ori.weight = 1.0
         self.rewards.motion_body_lin_vel.weight = 0.5
         self.rewards.motion_body_ang_vel.weight = 0.5
-        self.rewards.motion_body_pos.params["std"] = 0.6
+        self.rewards.motion_body_pos.params["std"] = 0.3
         self.rewards.motion_body_ori.params["std"] = 0.8
         self.terminations.anchor_pos.params["threshold"] = 0.20
         self.terminations.anchor_ori.params["threshold"] = 1.0
-        self.terminations.ee_body_pos.params["threshold"] = 0.4
+        self.terminations.ee_body_pos.params["threshold"] = 0.25
 
 
 @configclass
