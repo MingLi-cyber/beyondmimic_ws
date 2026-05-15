@@ -154,8 +154,8 @@ class PM01Fight2EnvCfg(PM01PushRobustEnvCfg):
         self.curriculum = None
         self.events.push_robot.interval_range_s = (1.0, 3.0)
         self.events.push_robot.params["velocity_range"] = {
-            "x": (-0.75, 0.75),
-            "y": (-0.75, 0.75),
+            "x": (-0.55, 0.55),
+            "y": (-0.55, 0.55),
             "z": (-0.2, 0.2),
             "roll": (-0.52, 0.52),
             "pitch": (-0.52, 0.52),
