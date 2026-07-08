@@ -1,3 +1,5 @@
+import os
+
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass
 
@@ -9,8 +11,8 @@ from whole_body_tracking.tasks.tracking.tracking_env_cfg import TrackingEnvCfg
 L1_ALLOWED_CONTACT_BODY_NAMES = (
     "ankle_roll_l_j6_link",
     "ankle_roll_r_j6_link",
-    "wrist_roll_l_j7_link",
-    "wrist_roll_r_j7_link",
+    "wrist_yaw_l_j6_link",
+    "wrist_yaw_r_j6_link",
 )
 
 
@@ -40,15 +42,40 @@ class L1FlatEnvCfg(TrackingEnvCfg):
 class L1FlatWoStateEstimationEnvCfg(L1FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.commands.motion.motion_file = DEFAULT_MOTION_FILE
-        self.observations.policy.motion_anchor_pos_b = None
-        self.observations.policy.base_lin_vel = None
+        self.observations.actor.motion_anchor_pos_b = None
+        self.observations.actor.base_lin_vel = None
 
 
 @configclass
 class L1FlatLowFreqEnvCfg(L1FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.commands.motion.motion_file = DEFAULT_MOTION_FILE
         self.decimation = round(self.decimation / LOW_FREQ_SCALE)
         self.rewards.action_rate_l2.weight *= LOW_FREQ_SCALE
+
+
+@configclass
+class L1FlatPlayEnvCfg(L1FlatEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+
+        self.scene.num_envs = 1
+        self.observations.actor.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.mul_joint_default_pos = None
+        self.events.base_com = None
+        self.events.push_robot = None
+        self.curriculum = None
+        self.commands.motion.pose_range = {
+            "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+            "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+        }
+        self.commands.motion.velocity_range = {
+            "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+            "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+        }
+        self.commands.motion.joint_position_range = (0.0, 0.0)
+        self.commands.motion.start_from_first_frame = True
+        self.commands.motion.align_anchor_height_to_robot = True
+        self.commands.motion.hold_first_frame_after_resample = True

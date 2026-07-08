@@ -99,8 +99,21 @@ class MotionCommand(CommandTerm):
         self.metrics["sampling_top1_bin"] = torch.zeros(self.num_envs, device=self.device)
 
     @property
-    def command(self) -> torch.Tensor:  # TODO Consider again if this is the best observation
-        return torch.cat([self.joint_pos, self.joint_vel], dim=1)
+    def command(self) -> torch.Tensor:
+        """Return future reference motion window.
+
+        [joint_pos(t), joint_pos(t+S), ..., joint_pos(t+(N-1)*S),
+         joint_vel(t), joint_vel(t+S), ..., joint_vel(t+(N-1)*S)]
+        N = future_window_size, S = future_window_stride.
+        """
+        N = self.cfg.future_window_size
+        S = self.cfg.future_window_stride
+        frames_pos, frames_vel = [], []
+        for i in range(N):
+            step = torch.clamp(self.time_steps + i * S, 0, self.motion.time_step_total - 1)
+            frames_pos.append(self.motion.joint_pos[step])
+            frames_vel.append(self.motion.joint_vel[step])
+        return torch.cat(frames_pos + frames_vel, dim=1)
 
     @property
     def joint_pos(self) -> torch.Tensor:
@@ -394,6 +407,10 @@ class MotionCommandCfg(CommandTermCfg):
 
     pose_range: dict[str, tuple[float, float]] = {}
     velocity_range: dict[str, tuple[float, float]] = {}
+
+    # Future motion window (N frames, stride S -> 0.1s@50Hz lookahead)
+    future_window_size: int = 10
+    future_window_stride: int = 5
 
     joint_position_range: tuple[float, float] = (-0.52, 0.52)
 

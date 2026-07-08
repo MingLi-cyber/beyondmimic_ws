@@ -28,8 +28,8 @@ class G1FlatWoStateEstimationEnvCfg(G1FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.commands.motion.motion_file = DEFAULT_MOTION_FILE
-        self.observations.policy.motion_anchor_pos_b = None
-        self.observations.policy.base_lin_vel = None
+        self.observations.actor.motion_anchor_pos_b = None
+        self.observations.actor.base_lin_vel = None
 
 
 @configclass

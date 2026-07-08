@@ -121,8 +121,8 @@ class ObservationsCfg:
     """Observation specifications for the MDP."""
 
     @configclass
-    class PolicyCfg(ObsGroup):
-        """Observations for policy group."""
+    class ActorCfg(ObsGroup):
+        """Observations for actor group."""
 
         # observation terms (order preserved)
         command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
@@ -143,7 +143,9 @@ class ObservationsCfg:
             self.concatenate_terms = True
 
     @configclass
-    class PrivilegedCfg(ObsGroup):
+    class CriticCfg(ObsGroup):
+        """Observations for critic group."""
+
         command = ObsTerm(func=mdp.generated_commands, params={"command_name": "motion"})
         motion_anchor_pos_b = ObsTerm(func=mdp.motion_anchor_pos_b, params={"command_name": "motion"})
         motion_anchor_ori_b = ObsTerm(func=mdp.motion_anchor_ori_b, params={"command_name": "motion"})
@@ -156,8 +158,8 @@ class ObservationsCfg:
         actions = ObsTerm(func=mdp.last_action)
 
     # observation groups
-    policy: PolicyCfg = PolicyCfg()
-    critic: PrivilegedCfg = PrivilegedCfg()
+    actor: ActorCfg = ActorCfg()
+    critic: CriticCfg = CriticCfg()
 
 
 @configclass
@@ -248,6 +250,16 @@ class RewardsCfg:
         func=mdp.motion_global_body_angular_velocity_error_exp,
         weight=1.0,
         params={"command_name": "motion", "std": 3.14},
+    )
+    motion_joint_pos = RewTerm(
+        func=mdp.motion_joint_position_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 0.5},
+    )
+    motion_joint_vel = RewTerm(
+        func=mdp.motion_joint_velocity_error_exp,
+        weight=0.5,
+        params={"command_name": "motion", "std": 1.0},
     )
     action_rate_l2 = RewTerm(func=mdp.action_rate_l2, weight=-1e-1)
     joint_limit = RewTerm(

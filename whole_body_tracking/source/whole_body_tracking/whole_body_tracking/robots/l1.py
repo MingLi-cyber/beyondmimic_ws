@@ -4,6 +4,10 @@ from isaaclab.assets.articulation import ArticulationCfg
 
 from whole_body_tracking.assets import ASSET_DIR
 
+# ---------------------------------------------------------------------------
+# Joint names
+# ---------------------------------------------------------------------------
+
 L1_JOINT_NAMES = (
     "HIP_PITCH_L_J1",
     "HIP_ROLL_L_J2",
@@ -37,39 +41,89 @@ L1_JOINT_NAMES = (
     "HEAD_PITCH_J2",
 )
 
-L1_ANCHOR_BODY_NAME = "torso_base_link"
+L1_ANCHOR_BODY_NAME = "base_link"
 
 L1_TRACKED_BODY_NAMES = (
-    "torso_base_link",
-    "waist_roll_link",
+    "base_link",
+    # Left leg
     "hip_roll_l_j2_link",
     "knee_pitch_l_j4_link",
     "ankle_roll_l_j6_link",
+    # Right leg
     "hip_roll_r_j2_link",
     "knee_pitch_r_j4_link",
     "ankle_roll_r_j6_link",
-    "head_pitch_j2_link",
+    # Left arm
     "shoulder_roll_l_j2_link",
     "elbow_pitch_l_j3_link",
-    "wrist_roll_l_j7_link",
+    "wrist_yaw_l_j6_link",
+    # Right arm
     "shoulder_roll_r_j2_link",
     "elbow_pitch_r_j3_link",
-    "wrist_roll_r_j7_link",
+    "wrist_yaw_r_j6_link",
 )
 
+# ---------------------------------------------------------------------------
+# Armature constants
+# ---------------------------------------------------------------------------
+ARMATURE_ANKLE = 0.0132
+ARMATURE_HIP_ROLL_YAW = 0.0289
+ARMATURE_HIP_KNEE_PITCH = 0.1146
+ARMATURE_WRIST_HEAD = 0.2267
+ARMATURE_SHOULDER_ELBOW = 0.4182
+ARMATURE_WAIST = 2.1000
+
+# ---------------------------------------------------------------------------
+# PD gains (matched to dexe_locomotion: 10 Hz natural frequency, damping ratio 2.0)
+# ---------------------------------------------------------------------------
+NATURAL_FREQ = 10 * 2.0 * 3.1415926535  # 10 Hz
+DAMPING_RATIO = 2.0
+
+STIFFNESS_ANKLE = ARMATURE_ANKLE * NATURAL_FREQ**2
+STIFFNESS_HIP_ROLL_YAW = ARMATURE_HIP_ROLL_YAW * NATURAL_FREQ**2
+STIFFNESS_HIP_KNEE_PITCH = ARMATURE_HIP_KNEE_PITCH * NATURAL_FREQ**2
+STIFFNESS_WRIST_HEAD = ARMATURE_WRIST_HEAD * NATURAL_FREQ**2
+STIFFNESS_SHOULDER_ELBOW = ARMATURE_SHOULDER_ELBOW * NATURAL_FREQ**2
+STIFFNESS_WAIST = ARMATURE_WAIST * NATURAL_FREQ**2
+
+DAMPING_ANKLE = 2.0 * DAMPING_RATIO * ARMATURE_ANKLE * NATURAL_FREQ
+DAMPING_HIP_ROLL_YAW = 2.0 * DAMPING_RATIO * ARMATURE_HIP_ROLL_YAW * NATURAL_FREQ
+DAMPING_HIP_KNEE_PITCH = 2.0 * DAMPING_RATIO * ARMATURE_HIP_KNEE_PITCH * NATURAL_FREQ
+DAMPING_WRIST_HEAD = 2.0 * DAMPING_RATIO * ARMATURE_WRIST_HEAD * NATURAL_FREQ
+DAMPING_SHOULDER_ELBOW = 2.0 * DAMPING_RATIO * ARMATURE_SHOULDER_ELBOW * NATURAL_FREQ
+DAMPING_WAIST = 2.0 * DAMPING_RATIO * ARMATURE_WAIST * NATURAL_FREQ
+
+# ---------------------------------------------------------------------------
+# Effort / velocity limits (matched to dexe_locomotion)
+# ---------------------------------------------------------------------------
+EFFORT_ANKLE = 96.0
+EFFORT_HIP_ROLL_YAW = 128.0
+EFFORT_HIP_KNEE_PITCH = 360.0
+EFFORT_WRIST_HEAD = 14.0
+EFFORT_SHOULDER_ELBOW = 51.0
+EFFORT_WAIST = 140.0
+
+VELOCITY_ANKLE = 26.18
+VELOCITY_HIP_ROLL_YAW = 17.02
+VELOCITY_HIP_KNEE_PITCH = 12.78
+VELOCITY_UPPER_BODY = 3.14
+
+# ---------------------------------------------------------------------------
+# Initial joint positions (real robot standing pose, matched to dexe_locomotion)
+# ---------------------------------------------------------------------------
 L1_INIT_JOINT_POS = {
-    "HIP_PITCH_L_J1": -0.349,
-    "HIP_ROLL_L_J2": 0.0,
-    "HIP_YAW_L_J3": 0.0,
-    "KNEE_PITCH_L_J4": 0.53826,
-    "ANKLE_PITCH_L_J5": -0.201,
-    "ANKLE_ROLL_L_J6": 0.0,
-    "HIP_PITCH_R_J1": -0.349,
-    "HIP_ROLL_R_J2": 0.0,
-    "HIP_YAW_R_J3": 0.0,
-    "KNEE_PITCH_R_J4": 0.53826,
-    "ANKLE_PITCH_R_J5": -0.201,
-    "ANKLE_ROLL_R_J6": 0.0,
+    "HIP_PITCH_L_J1": -0.38105,   # -21.8 deg
+    "HIP_ROLL_L_J2": 0.01523,     # 0.87 deg
+    "HIP_YAW_L_J3": -0.00424,     # -0.24 deg
+    "KNEE_PITCH_L_J4": 0.65346,   # 37.4 deg
+    "ANKLE_PITCH_L_J5": -0.28601, # -16.4 deg
+    "ANKLE_ROLL_L_J6": 0.00219,   # 0.13 deg
+    "HIP_PITCH_R_J1": -0.38105,   # -21.8 deg
+    "HIP_ROLL_R_J2": -0.01523,    # -0.87 deg
+    "HIP_YAW_R_J3": 0.00424,      # 0.24 deg
+    "KNEE_PITCH_R_J4": 0.65346,   # 37.4 deg
+    "ANKLE_PITCH_R_J5": -0.28601, # -16.4 deg
+    "ANKLE_ROLL_R_J6": -0.00219,  # -0.13 deg
     "WAIST_YAW": 0.0,
     "WAIST_ROLL": 0.0,
     "SHOULDER_PITCH_L_J1": 0.50,
@@ -90,84 +144,9 @@ L1_INIT_JOINT_POS = {
     "HEAD_PITCH_J2": 0.0,
 }
 
-
-def _joint_value_maps():
-    effort_limit = {}
-    velocity_limit = {}
-    stiffness = {}
-    damping = {}
-    armature = {}
-
-    for joint_name in L1_JOINT_NAMES:
-        if joint_name.startswith(("HIP_PITCH", "KNEE_PITCH")):
-            effort_limit[joint_name] = 360.0
-            velocity_limit[joint_name] = 12.77581
-            stiffness[joint_name] = 452.5
-            damping[joint_name] = 28.8
-            armature[joint_name] = 0.1146
-        elif joint_name.startswith(("HIP_ROLL", "HIP_YAW")):
-            effort_limit[joint_name] = 128.0
-            velocity_limit[joint_name] = 17.01696
-            stiffness[joint_name] = 114.3
-            damping[joint_name] = 7.3
-            armature[joint_name] = 0.0289
-        elif joint_name.startswith("ANKLE_"):
-            effort_limit[joint_name] = 96.0
-            velocity_limit[joint_name] = 26.179939
-            stiffness[joint_name] = 52.0
-            damping[joint_name] = 3.3
-            armature[joint_name] = 0.0132
-        elif joint_name.startswith("WAIST_"):
-            effort_limit[joint_name] = 140.0
-            velocity_limit[joint_name] = 0.6
-            stiffness[joint_name] = 8290.5
-            damping[joint_name] = 527.8
-            armature[joint_name] = 2.1
-        elif joint_name.startswith("SHOULDER_"):
-            effort_limit[joint_name] = 100.0
-            velocity_limit[joint_name] = 0.4
-            stiffness[joint_name] = 1650.8
-            damping[joint_name] = 105.1
-            armature[joint_name] = 0.4182
-        elif joint_name.startswith("ELBOW_PITCH"):
-            effort_limit[joint_name] = 100.0
-            velocity_limit[joint_name] = 0.4
-            stiffness[joint_name] = 1650.8
-            damping[joint_name] = 105.1
-            armature[joint_name] = 0.4182
-        elif joint_name.startswith("ELBOW_YAW"):
-            effort_limit[joint_name] = 50.0
-            velocity_limit[joint_name] = 0.4
-            stiffness[joint_name] = 1650.8
-            damping[joint_name] = 105.1
-            armature[joint_name] = 0.4182
-        elif joint_name.startswith("WRIST_"):
-            effort_limit[joint_name] = 50.0
-            velocity_limit[joint_name] = 0.4
-            stiffness[joint_name] = 895.0
-            damping[joint_name] = 57.0
-            armature[joint_name] = 0.2267
-        elif joint_name.startswith("HEAD_"):
-            effort_limit[joint_name] = 50.0
-            velocity_limit[joint_name] = 3.142
-            stiffness[joint_name] = 895.0
-            damping[joint_name] = 57.0
-            armature[joint_name] = 0.2267
-        else:
-            raise KeyError(f"Unhandled L1 joint for actuator config: {joint_name}")
-
-    return effort_limit, velocity_limit, stiffness, damping, armature
-
-
-(
-    L1_EFFORT_LIMITS,
-    L1_VELOCITY_LIMITS,
-    L1_STIFFNESS,
-    L1_DAMPING,
-    L1_ARMATURE,
-) = _joint_value_maps()
-
-
+# ---------------------------------------------------------------------------
+# Articulation config
+# ---------------------------------------------------------------------------
 L1_CFG = ArticulationCfg(
     spawn=sim_utils.UrdfFileCfg(
         fix_base=False,
@@ -193,25 +172,119 @@ L1_CFG = ArticulationCfg(
         ),
     ),
     init_state=ArticulationCfg.InitialStateCfg(
-        pos=(0.0, 0.0, 1.1),
+        pos=(0.0, 0.0, 0.990),
         joint_pos=L1_INIT_JOINT_POS,
         joint_vel={".*": 0.0},
     ),
-    soft_joint_pos_limit_factor=1.0,
+    soft_joint_pos_limit_factor=0.9,
     actuators={
-        "body": ImplicitActuatorCfg(
-            joint_names_expr=list(L1_JOINT_NAMES),
-            effort_limit_sim=L1_EFFORT_LIMITS,
-            velocity_limit_sim=L1_VELOCITY_LIMITS,
-            stiffness=L1_STIFFNESS,
-            damping=L1_DAMPING,
-            armature=L1_ARMATURE,
+        "legs": ImplicitActuatorCfg(
+            joint_names_expr=[
+                "HIP_PITCH.*",
+                "HIP_ROLL.*",
+                "HIP_YAW.*",
+                "KNEE_PITCH.*",
+                "ANKLE.*",
+            ],
+            stiffness={
+                "HIP_PITCH.*": STIFFNESS_HIP_KNEE_PITCH,
+                "HIP_ROLL.*": STIFFNESS_HIP_ROLL_YAW,
+                "HIP_YAW.*": STIFFNESS_HIP_ROLL_YAW,
+                "KNEE_PITCH.*": STIFFNESS_HIP_KNEE_PITCH,
+                "ANKLE.*": STIFFNESS_ANKLE,
+            },
+            damping={
+                "HIP_PITCH.*": DAMPING_HIP_KNEE_PITCH,
+                "HIP_ROLL.*": DAMPING_HIP_ROLL_YAW,
+                "HIP_YAW.*": DAMPING_HIP_ROLL_YAW,
+                "KNEE_PITCH.*": DAMPING_HIP_KNEE_PITCH,
+                "ANKLE.*": DAMPING_ANKLE,
+            },
+            armature={
+                "HIP_PITCH.*": ARMATURE_HIP_KNEE_PITCH,
+                "HIP_ROLL.*": ARMATURE_HIP_ROLL_YAW,
+                "HIP_YAW.*": ARMATURE_HIP_ROLL_YAW,
+                "KNEE_PITCH.*": ARMATURE_HIP_KNEE_PITCH,
+                "ANKLE.*": ARMATURE_ANKLE,
+            },
+            effort_limit_sim={
+                "HIP_PITCH.*": EFFORT_HIP_KNEE_PITCH,
+                "HIP_ROLL.*": EFFORT_HIP_ROLL_YAW,
+                "HIP_YAW.*": EFFORT_HIP_ROLL_YAW,
+                "KNEE_PITCH.*": EFFORT_HIP_KNEE_PITCH,
+                "ANKLE.*": EFFORT_ANKLE,
+            },
+            velocity_limit_sim={
+                "HIP_PITCH.*": VELOCITY_HIP_KNEE_PITCH,
+                "HIP_ROLL.*": VELOCITY_HIP_ROLL_YAW,
+                "HIP_YAW.*": VELOCITY_HIP_ROLL_YAW,
+                "KNEE_PITCH.*": VELOCITY_HIP_KNEE_PITCH,
+                "ANKLE.*": VELOCITY_ANKLE,
+            },
+        ),
+        "arms": ImplicitActuatorCfg(
+            joint_names_expr=[
+                "SHOULDER.*",
+                "ELBOW.*",
+                "WRIST.*",
+            ],
+            stiffness={
+                "SHOULDER.*": STIFFNESS_SHOULDER_ELBOW,
+                "ELBOW.*": STIFFNESS_SHOULDER_ELBOW,
+                "WRIST.*": STIFFNESS_WRIST_HEAD,
+            },
+            damping={
+                "SHOULDER.*": DAMPING_SHOULDER_ELBOW,
+                "ELBOW.*": DAMPING_SHOULDER_ELBOW,
+                "WRIST.*": DAMPING_WRIST_HEAD,
+            },
+            armature={
+                "SHOULDER.*": ARMATURE_SHOULDER_ELBOW,
+                "ELBOW.*": ARMATURE_SHOULDER_ELBOW,
+                "WRIST.*": ARMATURE_WRIST_HEAD,
+            },
+            effort_limit_sim={
+                "SHOULDER.*": EFFORT_SHOULDER_ELBOW,
+                "ELBOW.*": EFFORT_SHOULDER_ELBOW,
+                "WRIST.*": EFFORT_WRIST_HEAD,
+            },
+            velocity_limit_sim={
+                "SHOULDER.*": VELOCITY_UPPER_BODY,
+                "ELBOW.*": VELOCITY_UPPER_BODY,
+                "WRIST.*": VELOCITY_UPPER_BODY,
+            },
+        ),
+        "head": ImplicitActuatorCfg(
+            joint_names_expr=["HEAD.*"],
+            stiffness={"HEAD.*": STIFFNESS_WRIST_HEAD},
+            damping={"HEAD.*": DAMPING_WRIST_HEAD},
+            armature={"HEAD.*": ARMATURE_WRIST_HEAD},
+            effort_limit_sim={"HEAD.*": EFFORT_WRIST_HEAD},
+            velocity_limit_sim={"HEAD.*": VELOCITY_UPPER_BODY},
+        ),
+        "waist": ImplicitActuatorCfg(
+            joint_names_expr=["WAIST.*"],
+            stiffness={"WAIST.*": STIFFNESS_WAIST},
+            damping={"WAIST.*": DAMPING_WAIST},
+            armature={"WAIST.*": ARMATURE_WAIST},
+            effort_limit_sim={"WAIST.*": EFFORT_WAIST},
+            velocity_limit_sim={"WAIST.*": VELOCITY_UPPER_BODY},
         ),
     },
 )
 
+# ---------------------------------------------------------------------------
+# Action scale (auto-computed from effort limits and stiffness)
+# ---------------------------------------------------------------------------
 L1_ACTION_SCALE = {}
-for joint_name in L1_JOINT_NAMES:
-    stiffness = L1_STIFFNESS[joint_name]
-    if stiffness:
-        L1_ACTION_SCALE[joint_name] = 0.25 * L1_EFFORT_LIMITS[joint_name] / stiffness
+for group in L1_CFG.actuators.values():
+    e = group.effort_limit_sim
+    s = group.stiffness
+    names = group.joint_names_expr
+    if not isinstance(e, dict):
+        e = {n: e for n in names}
+    if not isinstance(s, dict):
+        s = {n: s for n in names}
+    for n in names:
+        if n in e and n in s and s[n]:
+            L1_ACTION_SCALE[n] = 0.25 * e[n] / s[n]

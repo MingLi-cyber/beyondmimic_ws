@@ -47,8 +47,8 @@ class PM01FlatWoStateEstimationEnvCfg(PM01FlatEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         self.commands.motion.motion_file = DEFAULT_MOTION_FILE
-        self.observations.policy.motion_anchor_pos_b = None
-        self.observations.policy.base_lin_vel = None
+        self.observations.actor.motion_anchor_pos_b = None
+        self.observations.actor.base_lin_vel = None
 
 @configclass
 class PM01PushRobustEnvCfg(PM01FlatWoStateEstimationEnvCfg):
@@ -182,7 +182,7 @@ class PM01Fight2EnvCfg(PM01PushRobustEnvCfg):
 class PM01Fight2PlayEnvCfg(PM01Fight2EnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.observations.policy.enable_corruption = False
+        self.observations.actor.enable_corruption = False
         self.events.physics_material = None
         self.events.add_joint_default_pos = None
         self.events.mul_joint_default_pos = None
